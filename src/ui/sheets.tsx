@@ -175,28 +175,30 @@ export function MenuSheet({ onClose, onRules }: { onClose: () => void; onRules: 
           </div>
         </div>
 
-        <div className="field">
-          <span className="field__label" id="skin-label">
-            {t.design}
-          </span>
-          <div className="segmented" role="radiogroup" aria-labelledby="skin-label">
-            {SKINS.map((skin) => (
-              <button
-                key={skin}
-                type="button"
-                role="radio"
-                aria-checked={prefs.skin === skin}
-                className="segmented__item segmented__item--medium"
-                onClick={() => {
-                  haptics.select();
-                  updatePrefs({ skin });
-                }}
-              >
-                {skin === 'guitar' ? t.skinGuitar : t.skinMinimal}
-              </button>
-            ))}
+        {prefs.skin !== 'street' && (
+          <div className="field">
+            <span className="field__label" id="skin-label">
+              {t.design}
+            </span>
+            <div className="segmented" role="radiogroup" aria-labelledby="skin-label">
+              {SKINS.map((skin) => (
+                <button
+                  key={skin}
+                  type="button"
+                  role="radio"
+                  aria-checked={prefs.skin === skin}
+                  className="segmented__item segmented__item--medium"
+                  onClick={() => {
+                    haptics.select();
+                    updatePrefs({ skin });
+                  }}
+                >
+                  {skin === 'guitar' ? t.skinGuitar : t.skinMinimal}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <button type="button" className="menu__item" onClick={onRules}>
           {t.howToPlay}

@@ -23,6 +23,7 @@ import { useI18n } from '../i18n/context';
 import type { Dictionary } from '../i18n/dictionaries';
 import { useApp } from '../ui/app-context';
 import { formatPercent } from '../ui/format';
+import { BIGWIN_PREVIEW } from '../ui/BigWin';
 import { useGameState } from '../ui/game-context';
 import { Sheet } from '../ui/Sheet';
 
@@ -94,6 +95,15 @@ function DevSheet({ onClose }: { onClose: () => void }) {
   const gameRows = useGameState((s) => s.rows);
   const gameRisk = useGameState((s) => s.risk);
   const locked = useGameState((s) => s.pending + s.balls > 0 || (s.auto?.running ?? false));
+  const bet = useGameState((s) => s.bet);
+  /** Shows the big-win banner for a made-up win at the current bet, with the panel out of the way. */
+  const previewWin = (multiplier: number) => {
+    onClose();
+    window.setTimeout(() => {
+      const detail = { multiplier, payout: Math.round(bet * multiplier) };
+      window.dispatchEvent(new CustomEvent(BIGWIN_PREVIEW, { detail }));
+    }, 250);
+  };
 
   const [draft, setDraft] = useState<Draft>(() => toDraft(getConfig()));
   const [rows, setRows] = useState(gameRows);
@@ -297,6 +307,14 @@ function DevSheet({ onClose }: { onClose: () => void }) {
           <button type="button" className="chip" disabled={!config} onClick={download}>
             {t.devDownload}
           </button>
+        </div>
+        <div className="dev__actions">
+          <span className="muted small">{t.devBigWin}</span>
+          {[10, 50, 250].map((m) => (
+            <button key={m} type="button" className="chip" onClick={() => previewWin(m)}>
+              ×{m}
+            </button>
+          ))}
         </div>
         {locked && <p className="muted small">{t.devLocked}</p>}
         {editedTables > 0 && (

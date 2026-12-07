@@ -1,0 +1,1045 @@
+/*
+ * «Street» design (?skin=street, opened by the Rock Spin app): the page around the board in the app's own language,
+ * built to the approved mockup «Стена» (RockSpin-app-art/plinko-mockups, 390×844 pt):
+ *   one header row (back, balance capsule, three round buttons), the board full-bleed on a night brick wall,
+ *   the last results as capsules, the bet panel as a dark card of capsules with the app's pink switch thumb,
+ *   and the app's main button (dark pill, purple → pink edge) for the drop.
+ * Everything is scoped to html[data-skin='street'], so the guitar and minimal designs stay as they are.
+ */
+
+@font-face {
+  font-family: 'Montserrat Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/street/montserrat-cyrillic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Montserrat Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/street/montserrat-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+html[data-skin='street'] {
+  /* the app's «Стрит» tokens */
+  --st-page: #0b060c;
+  --st-surface: #120c14;
+  --st-card: rgba(17, 10, 18, 0.94);
+  --st-ctl: #1c121e;
+  --st-line: rgba(255, 240, 246, 0.14);
+  --st-accent: #d63486;
+  --st-neon: #ff48a8;
+  --st-ink: #faf4f0;
+  --st-muted: #b8b0c0;
+  --st-faint: #9e92a0;
+  --font-ui: 'Montserrat Variable', system-ui, sans-serif;
+  --font-display: 'Montserrat Variable', system-ui, sans-serif;
+  --fg: var(--st-ink);
+  --muted: var(--st-muted);
+  background: var(--st-page);
+}
+html[data-skin='street'] body {
+  background: transparent;
+  color: var(--st-ink);
+  font-family: var(--font-ui);
+}
+
+/* ---------- the wall behind everything ---------- */
+
+html[data-skin='street'] .stage {
+  background:
+    linear-gradient(to bottom, var(--st-page) 0%, var(--st-page) 10%, rgba(11, 6, 12, 0) 22%),
+    linear-gradient(to top, var(--st-page) 0%, rgba(11, 6, 12, 0) 24%),
+    url('../assets/street/wall.webp') center 36% / max(100%, 390px) auto no-repeat,
+    var(--st-page);
+}
+html[data-skin='street'] .stage::after {
+  background: none;
+}
+
+/* ---------- page: one column at every width ---------- */
+
+html[data-skin='street'] .app,
+html[data-skin='street'] .app[class] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--safe-top) 12px calc(var(--safe-bottom) + 12px);
+  grid-template-columns: none;
+  grid-template-areas: none;
+}
+
+/* ---------- header row: back · balance · sound, history, menu ---------- */
+
+html[data-skin='street'] .topbar {
+  flex: none;
+  height: 64px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+  justify-content: flex-start;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  grid-area: auto;
+}
+html[data-skin='street'] .brand {
+  display: none;
+}
+html[data-skin='street'] .back-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--st-neon);
+  background: var(--st-surface);
+  color: var(--st-ink);
+  box-shadow: 0 0 8px rgba(255, 72, 168, 0.35);
+  cursor: pointer;
+}
+html[data-skin='street'] .balance {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px 0 6px;
+  border-radius: 20px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  border: 0;
+  text-align: left;
+}
+html[data-skin='street'] .balance::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: url('../assets/street/rc.webp') center / contain no-repeat;
+}
+html[data-skin='street'] .balance__label {
+  display: none;
+}
+html[data-skin='street'] .balance__value {
+  min-width: 0;
+  overflow: hidden;
+  font: 700 16px / 1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--st-ink);
+  white-space: nowrap;
+}
+html[data-skin='street'] .balance__unit {
+  margin-left: 1px;
+  font: 700 0.6875em / 1 var(--font-ui);
+  letter-spacing: 0.08em;
+  color: var(--st-muted);
+}
+html[data-skin='street'] .balance__flash {
+  top: calc(100% + 6px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  font-family: var(--font-ui);
+}
+html[data-skin='street'] .topbar__actions {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+html[data-skin='street'] .icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  color: var(--st-ink);
+}
+html[data-skin='street'] .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- board (full-bleed) and the results row ---------- */
+
+html[data-skin='street'] .play {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+}
+html[data-skin='street'] .board {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -12px;
+}
+html[data-skin='street'] .feed {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  /* one line of chips: the ones that do not fit wrap onto a second line that is cut off; the 2 px of padding
+     keep the newest chip's ring inside the cut */
+  height: 30px !important;
+  margin: -2px 0;
+  padding: 2px;
+  overflow: hidden;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-skin='street'] .feed .feed__chip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 26px !important;
+  min-width: 46px;
+  line-height: 1 !important;
+  padding: 0 10px !important;
+  border-radius: 13px !important;
+  border: 0;
+  font: 800 12px / 1 var(--font-ui) !important;
+  letter-spacing: 0;
+  color: var(--st-ink) !important;
+  background: #2a1a30 !important;
+  box-shadow: inset 0 0 0 1px var(--st-line) !important;
+  text-shadow: none;
+}
+html[data-skin='street'] .feed .feed__chip:nth-child(n + 7) {
+  display: none;
+}
+html[data-skin='street'] .feed .feed__chip.feed__chip--mid {
+  background: #7a2f5c !important;
+}
+html[data-skin='street'] .feed .feed__chip.feed__chip--hot {
+  background: linear-gradient(90deg, #f0603f, #ffb347) !important;
+  color: #2a0f22 !important;
+  box-shadow: none !important;
+}
+html[data-skin='street'] .feed .feed__chip:first-child {
+  box-shadow: 0 0 0 1.5px var(--st-neon) !important;
+}
+html[data-skin='street'] .feed__empty {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: 500 11px / 1 var(--font-ui);
+  color: var(--st-muted);
+  background: rgba(15, 9, 16, 0.72);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+
+/* ---------- bet panel ---------- */
+
+html[data-skin='street'] .panel,
+html[data-skin='street'] .panel[class] {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 248px;
+  /* the board, cups and results sit higher than on the mockup (Ilya and Karyna, 2026-11-30): up to 28 pt more air
+     above the panel on tall phones; short screens keep the mockup's 16 pt so the board does not shrink for it */
+  margin: clamp(16px, calc(100dvh - 800px + 16px), 44px) 0 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--st-card);
+  box-shadow: 0 -6px 24px rgba(5, 2, 6, 0.45);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  grid-area: auto;
+}
+html[data-skin='street'] .panel .field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+html[data-skin='street'] .panel .field__label {
+  display: none;
+}
+html[data-skin='street'] .bet-row,
+html[data-skin='street'] .settings-row,
+html[data-skin='street'] .action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+/* amount: a capsule with the RC coin */
+html[data-skin='street'] .input {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px 0 7px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+html[data-skin='street'] .input::before {
+  content: '';
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: url('../assets/street/rc.webp') center / contain no-repeat;
+}
+html[data-skin='street'] .input--error {
+  box-shadow: inset 0 0 0 1.5px #ff6a7a;
+}
+html[data-skin='street'] .input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 18px / 1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--st-ink);
+  outline: none;
+}
+html[data-skin='street'] .input__suffix {
+  position: static;
+  font: 700 11px / 1 var(--font-ui);
+  letter-spacing: 0.08em;
+  color: var(--st-muted);
+}
+
+/* ½ ×2 Макс: quiet capsules */
+html[data-skin='street'] .bet-row .chip {
+  flex: none;
+  height: 46px;
+  min-width: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  font: 700 14.5px / 1 var(--font-ui);
+  color: var(--st-ink);
+}
+
+/* quick amounts: one capsule, the picked one on the pink thumb */
+html[data-skin='street'] .quick-row {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 38px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 19px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+html[data-skin='street'] .quick-row .chip {
+  flex: 1;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  box-shadow: none;
+  font: 700 13.5px / 1 var(--font-ui);
+  color: var(--st-faint);
+}
+html[data-skin='street'] .quick-row .chip--active {
+  background: var(--st-accent);
+  color: #fff;
+}
+/* a wrong amount: said in a small pill over the panel, the layout does not move */
+html[data-skin='street'] .field__error {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 18px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: 600 11px / 24px var(--font-ui);
+  white-space: nowrap;
+  color: #ffd3da;
+  background: rgba(120, 20, 40, 0.92);
+  pointer-events: none;
+}
+html[data-skin='street'] .field__error:empty {
+  display: none;
+}
+
+/* rows: a capsule with round − + ; risk: the app's switch */
+html[data-skin='street'] .field--rows {
+  flex: none;
+}
+html[data-skin='street'] .field--risk {
+  flex: 1;
+}
+html[data-skin='street'] .stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 108px;
+  height: 46px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+html[data-skin='street'] .stepper__btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--st-ctl);
+  color: var(--st-ink);
+}
+html[data-skin='street'] .stepper__btn svg {
+  width: 16px;
+  height: 16px;
+}
+html[data-skin='street'] .stepper__btn:disabled {
+  opacity: 0.4;
+}
+html[data-skin='street'] .stepper__value {
+  font: 700 18px / 1 var(--font-ui);
+  color: var(--st-ink);
+}
+html[data-skin='street'] .segmented {
+  display: flex;
+  gap: 2px;
+  height: 46px;
+  padding: 3px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+html[data-skin='street'] .segmented__item {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  box-shadow: none;
+  font: 700 11.5px / 1 var(--font-ui);
+  color: var(--st-faint);
+}
+html[data-skin='street'] .segmented__item[aria-checked='true'] {
+  background: var(--st-accent);
+  color: #fff;
+}
+html[data-skin='street'] .segmented__item:disabled:not([aria-checked='true']) {
+  opacity: 0.5;
+}
+
+/* auto: a round quiet button; drop: the app's main button */
+html[data-skin='street'] .auto-btn {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  font: 700 8.5px / 1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--st-muted);
+}
+html[data-skin='street'] .auto-btn svg {
+  width: 17px;
+  height: 17px;
+  color: var(--st-ink);
+}
+html[data-skin='street'] .drop-btn {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 28px;
+  background:
+    linear-gradient(#140b18, #140b18) padding-box,
+    linear-gradient(90deg, #9548c9, #e84a9e 30%, #ec5aa8) border-box;
+  box-shadow:
+    inset 0 0 6px rgba(255, 72, 168, 0.35),
+    0 0 6px rgba(255, 72, 168, 0.55),
+    0 0 18px rgba(255, 72, 168, 0.18);
+  color: #fff;
+  text-shadow: none;
+}
+html[data-skin='street'] .drop-btn__label {
+  font: 800 18px / 1 var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+}
+html[data-skin='street'] .drop-btn__hint {
+  display: none;
+}
+html[data-skin='street'] .drop-btn__count {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font: 800 11px / 1 var(--font-ui);
+  color: #fff;
+  background: var(--st-accent);
+}
+html[data-skin='street'] .drop-btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+html[data-skin='street'] .drop-btn--stop {
+  background:
+    linear-gradient(#2a0d1e, #2a0d1e) padding-box,
+    linear-gradient(90deg, #9548c9, #e84a9e 30%, #ec5aa8) border-box;
+}
+html[data-skin='street'] .drop-btn__stats {
+  font: 600 11px / 1.3 var(--font-ui);
+  color: var(--st-muted);
+}
+
+/* the base design's dot before each result and its first-chip effects stay out */
+html[data-skin='street'] .feed .feed__chip::before {
+  display: none;
+}
+html[data-skin='street'] .feed .feed__chip,
+html[data-skin='street'] .feed .feed__chip:first-child {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+/* ---------- windows, tour, toast, tooltip: the app's language ---------- */
+
+/* every window is a centred card with a cross, like the app's «Бонус дня» */
+html[data-skin='street'] .sheet-backdrop {
+  align-items: center;
+  padding: 16px;
+  background: rgba(6, 3, 8, 0.72);
+}
+html[data-skin='street'] .sheet {
+  max-width: 380px;
+  max-height: calc(100dvh - 32px);
+  padding: 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #120c14;
+  box-shadow:
+    inset 0 0 0 1px var(--st-line),
+    0 18px 50px rgba(0, 0, 0, 0.6);
+  animation: fade-in 0.18s ease-out;
+}
+html[data-skin='street'] .sheet__title {
+  font: 800 18px / 1.1 var(--font-ui);
+  letter-spacing: 0.02em;
+  color: var(--st-ink);
+}
+html[data-skin='street'] .sheet .segmented__item {
+  height: 40px;
+}
+html[data-skin='street'] .sheet .field__label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font: 700 11px / 1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--st-muted);
+}
+
+/* the tour: a pink ring like the app's neon, the card and buttons of the app */
+html[data-skin='street'] .tour__dim path {
+  fill: rgba(6, 3, 8, 0.74);
+}
+html[data-skin='street'] .tour__ring {
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1.5px var(--st-neon),
+    0 0 14px 2px rgba(255, 72, 168, 0.45);
+}
+html[data-skin='street'] .tour__card {
+  border: 0;
+  border-radius: 18px;
+  background: #120c14;
+  box-shadow:
+    inset 0 0 0 1px var(--st-line),
+    0 16px 40px rgba(0, 0, 0, 0.6);
+}
+html[data-skin='street'] .tour__step {
+  font: 700 10.5px / 1 var(--font-ui);
+  letter-spacing: 0.1em;
+  color: var(--st-muted);
+}
+html[data-skin='street'] .tour__title {
+  margin-top: 6px;
+  font: 800 19px / 1.15 var(--font-ui);
+  letter-spacing: 0.01em;
+  color: var(--st-ink);
+}
+html[data-skin='street'] .tour__text {
+  font: 500 13.5px / 1.45 var(--font-ui);
+  color: #d9d0dc;
+}
+html[data-skin='street'] .tour__skip {
+  font: 600 13px / 1 var(--font-ui);
+  color: var(--st-muted);
+}
+html[data-skin='street'] .tour__back {
+  border-radius: 22px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  font: 700 14px / 1 var(--font-ui);
+  color: var(--st-ink);
+}
+html[data-skin='street'] .tour__next {
+  border: 1.5px solid transparent;
+  border-radius: 22px;
+  background:
+    linear-gradient(#140b18, #140b18) padding-box,
+    linear-gradient(90deg, #9548c9, #ff48a8) border-box;
+  font: 800 14px / 1 var(--font-ui);
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+
+html[data-skin='street'] .toast {
+  border: 0;
+  border-radius: 14px;
+  background: #120c14;
+  box-shadow:
+    inset 0 0 0 1px var(--st-line),
+    0 10px 30px rgba(0, 0, 0, 0.5);
+  font: 600 13px / 1.3 var(--font-ui);
+  color: var(--st-ink);
+}
+html[data-skin='street'] .tooltip {
+  border: 0;
+  border-radius: 12px;
+  background: #120c14;
+  box-shadow:
+    inset 0 0 0 1px var(--st-line),
+    0 8px 24px rgba(0, 0, 0, 0.5);
+}
+html[data-skin='street'] .tooltip__mult {
+  font: 800 18px / 1 var(--font-ui);
+  color: #ffc061;
+}
+
+/* window contents: quiet capsules for the menu, history chips by result, the auto form's inputs */
+html[data-skin='street'] .menu__item {
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+  font: 700 14px / 1 var(--font-ui);
+  color: var(--st-ink);
+}
+html[data-skin='street'] .menu__item--danger {
+  color: #ff9aa4;
+  box-shadow: inset 0 0 0 1px rgba(255, 77, 94, 0.5);
+}
+html[data-skin='street'] .chip--danger {
+  border-radius: 20px;
+}
+html[data-skin='street'] .history {
+  font-family: var(--font-ui);
+}
+html[data-skin='street'] .mult-chip {
+  border-radius: 10px;
+  font: 800 11.5px / 1 var(--font-ui);
+}
+html[data-skin='street'] .mult-chip--win {
+  background: #7a2f5c;
+  color: var(--st-ink);
+}
+html[data-skin='street'] .mult-chip--loss {
+  background: #2a1a30;
+  color: var(--st-muted);
+}
+html[data-skin='street'] .pager__btn {
+  border-radius: 50%;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+html[data-skin='street'] .auto-form .input {
+  height: 44px;
+}
+html[data-skin='street'] .auto-form .input::before {
+  display: none;
+}
+html[data-skin='street'] .auto-form .drop-btn {
+  height: 52px;
+  flex: none;
+  width: 100%;
+}
+html[data-skin='street'] .range {
+  accent-color: var(--st-accent);
+}
+
+/* sizes the base design forces in windows and on short screens */
+html[data-skin='street'] .auto-form .input {
+  /* in the window the field stands in a column: its size is its height, not a share of the row */
+  flex: none;
+  height: 44px !important;
+  padding: 0 16px;
+}
+html[data-skin='street'] .auto-form .input input {
+  font-size: 16px;
+}
+/* no glint over the main button, no orange when pressed: the app's main button stays itself */
+html[data-skin='street'] .drop-btn::after,
+html[data-skin='street'] .drop-btn::before {
+  display: none;
+}
+html[data-skin='street'] .drop-btn:active:not(:disabled) {
+  background:
+    linear-gradient(#1d0e22, #1d0e22) padding-box,
+    linear-gradient(90deg, #9548c9, #e84a9e 30%, #ec5aa8) border-box;
+  transform: scale(0.98);
+}
+html[data-skin='street'] .mult-chip--win {
+  background: #7a2f5c !important;
+  color: var(--st-ink) !important;
+}
+html[data-skin='street'] .mult-chip--loss {
+  background: #2a1a30 !important;
+  color: var(--st-muted) !important;
+  box-shadow: none;
+}
+html[data-skin='street'] .history th,
+html[data-skin='street'] .history td {
+  font-size: 12px;
+}
+html[data-skin='street'] .history .win {
+  color: #ffc061;
+}
+
+/* ---------- narrow phones (320–374 pt): smaller buttons, the RC words go (the coins say it) ---------- */
+
+@media (max-width: 374px) {
+  html[data-skin='street'] .topbar,
+  html[data-skin='street'] .topbar__actions {
+    gap: 6px;
+  }
+  html[data-skin='street'] .back-btn,
+  html[data-skin='street'] .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+  html[data-skin='street'] .balance {
+    height: 36px;
+    gap: 6px;
+    padding: 0 11px 0 5px;
+  }
+  html[data-skin='street'] .balance::before {
+    width: 24px;
+    height: 24px;
+  }
+  html[data-skin='street'] .balance__unit,
+  html[data-skin='street'] .panel .input__suffix {
+    display: none;
+  }
+  html[data-skin='street'] .panel .input {
+    gap: 6px;
+    padding: 0 12px 0 6px;
+  }
+  html[data-skin='street'] .panel .input::before {
+    width: 26px;
+    height: 26px;
+  }
+  html[data-skin='street'] .bet-row .chip {
+    min-width: 42px;
+    padding: 0 11px;
+  }
+  html[data-skin='street'] .stepper {
+    width: 96px;
+  }
+  html[data-skin='street'] .stepper__btn {
+    width: 32px;
+    height: 32px;
+  }
+  html[data-skin='street'] .segmented__item {
+    font-size: 10.5px;
+  }
+}
+
+/* ---------- big win: the app's look — a neon tag, the multiplier in the sunset gradient of the logo with a plum
+   extrusion, the payout in the balance capsule, a short burst of coins ---------- */
+
+html[data-skin='street'] .bigwin__flash {
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 72, 168, 0.42),
+      rgba(214, 52, 134, 0.16) 40%,
+      transparent 70%
+    ),
+    rgba(11, 6, 12, 0.5);
+}
+html[data-skin='street'] .bigwin--epic .bigwin__flash {
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 192, 97, 0.5),
+      rgba(255, 72, 168, 0.3) 38%,
+      rgba(52, 224, 209, 0.12) 64%,
+      transparent 80%
+    ),
+    rgba(11, 6, 12, 0.5);
+}
+html[data-skin='street'] .bigwin__poster::before {
+  inset: -18% -26%;
+  background: radial-gradient(closest-side, rgba(11, 6, 12, 0.78), transparent);
+}
+html[data-skin='street'] .bigwin__title {
+  margin-bottom: 4px;
+  padding: 0 18px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background:
+    linear-gradient(var(--st-surface), var(--st-surface)) padding-box,
+    linear-gradient(90deg, #9548c9, #ec5aa8) border-box;
+  box-shadow: 0 0 18px rgba(236, 90, 168, 0.55);
+  color: #fff;
+  font: 800 14px / 32px var(--font-ui);
+  letter-spacing: 0.16em;
+  transform: rotate(-4deg);
+}
+html[data-skin='street'] .bigwin--mega .bigwin__title {
+  background:
+    linear-gradient(90deg, #d63486, #ff48a8) padding-box,
+    linear-gradient(90deg, #d63486, #ff48a8) border-box;
+  color: #fff;
+}
+html[data-skin='street'] .bigwin--epic .bigwin__title {
+  background:
+    linear-gradient(90deg, #ff9466, #ffc061 55%, #ffb347) padding-box,
+    linear-gradient(90deg, #ff9466, #ffc061 55%, #ffb347) border-box;
+  box-shadow: 0 0 22px rgba(255, 192, 97, 0.6);
+  color: #2a0f22;
+}
+html[data-skin='street'] .bigwin__mult {
+  padding: 0 0.08em;
+  font: 900 clamp(84px, 26vw, 150px) / 1 var(--font-ui);
+  letter-spacing: -0.03em;
+  /* slanted like the logo's letters; not a transform: that would put the dark extrusion over the bright face */
+  font-style: oblique 10deg;
+  background:
+    linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.95) 48%, transparent 60%) -150%
+      0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #fffaf2 0%, #ffe2a6 26%, #ffc061 48%, #ff9466 70%, #ff48a8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+html[data-skin='street'] .bigwin__mult::before {
+  padding: 0 0.08em;
+  color: #1a0716;
+  -webkit-text-stroke: 0.08em #1a0716;
+  text-shadow:
+    0 0.03em 0 #5a1240,
+    0 0.06em 0 #4a0f36,
+    0 0.09em 0 #2e0822,
+    0 0.13em 0.06em rgba(0, 0, 0, 0.6),
+    0 0 0.32em rgba(255, 72, 168, 0.85);
+}
+html[data-skin='street'] .bigwin--epic .bigwin__mult::before {
+  text-shadow:
+    0 0.03em 0 #5a1240,
+    0 0.06em 0 #4a0f36,
+    0 0.09em 0 #2e0822,
+    0 0.13em 0.06em rgba(0, 0, 0, 0.6),
+    -0.1em 0 0.36em rgba(52, 224, 209, 0.5),
+    0.1em 0 0.36em rgba(255, 72, 168, 0.9);
+}
+html[data-skin='street'] .bigwin__payout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  margin-top: 12px;
+  padding: 0 18px 0 7px;
+  border-radius: 23px;
+  background: rgba(18, 12, 20, 0.95);
+  box-shadow:
+    inset 0 0 0 1px var(--st-line),
+    0 8px 22px rgba(0, 0, 0, 0.55);
+  color: #ffc061;
+  font: 800 22px / 1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+html[data-skin='street'] .bigwin__payout::before {
+  content: '';
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background: url('../assets/street/rc.webp') center / contain no-repeat;
+}
+html[data-skin='street'] .bigwin__unit {
+  margin-left: -2px;
+  font-size: 0.55em;
+  letter-spacing: 0.08em;
+  color: var(--st-muted);
+}
+
+/* the coins fly out from behind the poster and fall away */
+html[data-skin='street'] .bigwin__coins {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+html[data-skin='street'] .bigwin__coins i {
+  position: absolute;
+  left: -15px;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  background: url('../assets/street/coin-0.webp') center / contain no-repeat;
+  opacity: 0;
+  animation: st-coin 1.6s cubic-bezier(0.2, 0.7, 0.4, 1) var(--d, 0s) forwards;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(3n + 2) {
+  background-image: url('../assets/street/coin-1.webp');
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(3n) {
+  background-image: url('../assets/street/coin-2.webp');
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(1) {
+  --x: -150px;
+  --y: -170px;
+  --r: -200deg;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(2) {
+  --x: 140px;
+  --y: -190px;
+  --r: 220deg;
+  --d: 0.05s;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(3) {
+  --x: -175px;
+  --y: -40px;
+  --r: 160deg;
+  --d: 0.1s;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(4) {
+  --x: 170px;
+  --y: -60px;
+  --r: -180deg;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(5) {
+  --x: -80px;
+  --y: -230px;
+  --r: 260deg;
+  --d: 0.08s;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(6) {
+  --x: 70px;
+  --y: -240px;
+  --r: -240deg;
+  --d: 0.12s;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(7) {
+  --x: -130px;
+  --y: 90px;
+  --r: -140deg;
+  --d: 0.04s;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(8) {
+  --x: 135px;
+  --y: 80px;
+  --r: 150deg;
+  --d: 0.1s;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(9) {
+  --x: -20px;
+  --y: -260px;
+  --r: 300deg;
+  --d: 0.15s;
+}
+html[data-skin='street'] .bigwin__coins i:nth-child(10) {
+  --x: 30px;
+  --y: 130px;
+  --r: -260deg;
+  --d: 0.06s;
+}
+@keyframes st-coin {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(1) rotate(calc(var(--r) * 0.6));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 160px)) scale(0.9) rotate(var(--r));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='street'] .bigwin__coins {
+    display: none;
+  }
+}

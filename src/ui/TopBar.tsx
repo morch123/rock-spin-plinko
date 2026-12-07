@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import emblemUrl from '../assets/emblem.webp';
 import { useI18n } from '../i18n/context';
 import { useApp } from './app-context';
@@ -17,6 +17,15 @@ interface WinFlash {
 type OpenSheet = 'history' | 'menu' | 'rules' | null;
 
 const TOUR_KEY = 'rock-spin:tour-seen';
+
+/** Opened inside the Rock Spin app (its game screen frames this page): the back button belongs to us then. */
+const EMBEDDED =
+  typeof window !== 'undefined' &&
+  (window.parent !== window || new URLSearchParams(window.location.search).get('embed') === '1');
+/** The app listens for this and closes the game screen. */
+function leaveToApp() {
+  window.parent.postMessage({ type: 'rockspin:plinko-back' }, '*');
+}
 
 export function TopBar() {
   const { t } = useI18n();
@@ -47,6 +56,23 @@ export function TopBar() {
 
   return (
     <header className="topbar">
+      {prefs.skin === 'street' && EMBEDDED && (
+        <button type="button" className="back-btn" aria-label={t.back} onClick={leaveToApp}>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+      )}
       <div className="brand">
         <img className="brand__emblem" src={emblemUrl} alt="" width={44} height={44} />
         <span className="brand__name">Rock Spin</span>
@@ -98,6 +124,31 @@ function Balance() {
   const reducedMotion = usePrefersReducedMotion();
   const shown = useAnimatedNumber(balance, 450, reducedMotion);
   const [flash, setFlash] = useState<WinFlash | null>(null);
+  const valueRef = useRef<HTMLSpanElement>(null);
+  const text = money(shown);
+
+  // A long balance on a narrow screen gets a smaller font instead of pushing the buttons off the screen. The
+  // digits are tabular, so only the length matters: fit again when it changes and when the screen does.
+  useLayoutEffect(() => {
+    const el = valueRef.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = '';
+      if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth) return;
+      const size =
+        parseFloat(getComputedStyle(el).fontSize) * (el.clientWidth / el.scrollWidth) * 0.98;
+      el.style.fontSize = `${Math.max(10, Math.floor(size * 10) / 10)}px`;
+    };
+    let live = true;
+    fit();
+    // the web font comes later and is wider than the fallback
+    void document.fonts?.ready.then(() => live && fit());
+    window.addEventListener('resize', fit);
+    return () => {
+      live = false;
+      window.removeEventListener('resize', fit);
+    };
+  }, [text.length]);
 
   // Each landing shows its payout next to the balance, coloured by how good it was.
   useEffect(() => {
@@ -120,8 +171,8 @@ function Balance() {
   return (
     <div className="balance" aria-label={t.balance}>
       <span className="balance__label">{t.balance}</span>
-      <span className="balance__value" aria-live="polite">
-        {money(shown)}
+      <span ref={valueRef} className="balance__value" aria-live="polite">
+        {text}
         <span className="balance__unit"> RC</span>
       </span>
       {flash && (

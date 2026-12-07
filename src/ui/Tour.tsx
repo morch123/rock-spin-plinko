@@ -34,6 +34,8 @@ interface Step {
 }
 
 const PAD = 6;
+/** Closest a ring comes to the side of the screen (px). */
+const EDGE = 3;
 const RADIUS = 14;
 const GAP = 12;
 
@@ -53,7 +55,9 @@ const bins = (): Rect | null => {
   const c = canvas.getBoundingClientRect();
   const left = binCenterX(g, 0) - g.binWidth / 2;
   const right = binCenterX(g, g.rows) + g.binWidth / 2;
-  return { x: c.left + left, y: c.top + g.binTop, w: right - left, h: g.binHeight };
+  // the multipliers are part of what the step shows: take them in when they sit under the bins
+  const bottom = Math.max(g.binTop + g.binHeight, g.labelsBottom ?? 0);
+  return { x: c.left + left, y: c.top + g.binTop, w: right - left, h: bottom - g.binTop };
 };
 
 const STEPS: Step[] = [
@@ -75,7 +79,12 @@ const STEPS: Step[] = [
   },
 ];
 
-const pad = (r: Rect): Rect => ({ x: r.x - PAD, y: r.y - PAD, w: r.w + PAD * 2, h: r.h + PAD * 2 });
+/** The spot with a little air around it, kept inside the screen so its ring is never cut by the edge. */
+const pad = (r: Rect): Rect => {
+  const x = Math.max(EDGE, r.x - PAD);
+  const right = Math.min(window.innerWidth - EDGE, r.x + r.w + PAD);
+  return { x, y: r.y - PAD, w: right - x, h: r.h + PAD * 2 };
+};
 
 const same = (a: Rect[], b: Rect[]) =>
   a.length === b.length &&

@@ -41,6 +41,17 @@ import {
 } from './theme';
 import { buildTrajectory, type Trajectory } from './trajectory';
 import { NEON_SCHEMES, resample, roundCorners, type NeonScheme } from './neon';
+import {
+  BALL_PER_PITCH,
+  PEG_SPRITE,
+  STRIP_INK,
+  computeStreetGeometry,
+  loadStreetSprites,
+  streetTier,
+  type StreetLayout,
+  type StreetSprites,
+} from './street';
+import { formatMultiplier } from './theme';
 
 export interface RendererCallbacks {
   onLand: (id: string, bin: number) => void;
@@ -71,6 +82,10 @@ const TRAIL = 0; // a trail smears the ball; the plucked strings already show mo
 const MAX_DPR = 2;
 /** Narrow face for bin labels when the bins are small (loaded by the app's CSS). */
 const CONDENSED_FONT = "'Oswald Variable', 'Arial Narrow', sans-serif";
+/** «Street»: the app's face for the multipliers on the label strip. */
+const STREET_FONT = "'Montserrat Variable', system-ui, sans-serif";
+/** «Street»: a short warm trail behind the ball, like on the approved art. */
+const STREET_TRAIL = 3;
 const SHOW_PEG_FLASH = false;
 /** String vibration: decay time constant (s) and visual frequency (Hz). */
 const STRING_DECAY = 0.32;
@@ -109,6 +124,13 @@ export class BoardRenderer {
   private pegGlowImg: HTMLCanvasElement | null = null;
   private ballImg: HTMLCanvasElement | null = null;
   private bins: BinSpriteSet[] = [];
+  /** «Street» design: its sprites once loaded, the layout of the last rebuild, and its two pre-rendered layers
+   *  (the title behind the pegs; the shelf and the label strip in front of the cups). */
+  private street: StreetSprites | null = null;
+  private streetLayout: StreetLayout | null = null;
+  private streetBack: HTMLCanvasElement | null = null;
+  private streetFront: HTMLCanvasElement | null = null;
+  private pegLitImg: HTMLCanvasElement | null = null;
 
   private balls: LiveBall[] = [];
   /** row * 32 + peg → time of last hit. */
@@ -213,6 +235,20 @@ export class BoardRenderer {
   private loadCabinet(skin: Skin): void {
     this.skin = skin;
     if (typeof Image === 'undefined') return;
+    if (skin === 'street') {
+      this.neon = false;
+      const ready = (sprites: StreetSprites) => {
+        if (this.destroyed || this.skin !== 'street') return;
+        this.street = sprites;
+        this.rebuild(false);
+      };
+      void loadStreetSprites().then(ready);
+      // the label strip uses the app's face: lay out again once it is there
+      void document.fonts
+        ?.load(`800 12px ${STREET_FONT}`)
+        .then(() => !this.destroyed && this.skin === 'street' && this.rebuild(false));
+      return;
+    }
     const { url, layout } = CABINETS[skin];
     const apply = (img: HTMLImageElement) => {
       this.cabinetImg = img;
@@ -260,7 +296,15 @@ export class BoardRenderer {
     if (this.width <= 0 || this.height <= 0 || this.table.length !== this.rows + 1) return;
     let g: BoardGeometry;
     this.cabinetLayer = null;
-    if (this.cabinetReady) {
+    this.streetLayout = null;
+    this.streetBack = null;
+    this.streetFront = null;
+    if (this.skin === 'street') {
+      if (!this.street) return; // sprites still loading: nothing to draw yet
+      const fit = computeStreetGeometry(this.width, this.height, this.rows);
+      g = fit.geometry;
+      this.streetLayout = fit.layout;
+    } else if (this.cabinetReady) {
       const fit = computeCabinetGeometry(this.width, this.height, this.rows, this.cabinetLayout);
       g = fit.geometry;
       this.cabinetLayer = this.buildCabinetLayer(fit.cabinet, g, fit.field);
@@ -287,16 +331,18 @@ export class BoardRenderer {
       labelSize = binLabelSize(this.table, g.binWidth * d, g.binHeight * d, binFont);
     }
     const makeBin = this.neon ? neonBinSprites : binSprites;
-    this.bins = this.table.map((m, k) =>
-      makeBin(
-        g.binWidth * d,
-        g.binHeight * d,
-        binColor(Math.abs(k - g.rows / 2) / (g.rows / 2)),
-        m,
-        binFont,
-        labelSize,
-      ),
-    );
+    if (this.street && this.streetLayout) this.buildStreet(g, this.street, this.streetLayout);
+    else
+      this.bins = this.table.map((m, k) =>
+        makeBin(
+          g.binWidth * d,
+          g.binHeight * d,
+          binColor(Math.abs(k - g.rows / 2) / (g.rows / 2)),
+          m,
+          binFont,
+          labelSize,
+        ),
+      );
 
     const layer = document.createElement('canvas');
     layer.width = this.canvas.width;
@@ -307,8 +353,8 @@ export class BoardRenderer {
       for (let row = 0; row < g.rows; row++) this.drawRowPegs(lctx, g, row, 1);
     }
     this.pegLayer = layer;
-    // The cabinet's own dark playfield replaces the soft backplate.
-    this.backplate = this.cabinetLayer ? null : this.buildBackplate(g);
+    // The cabinet's own dark playfield replaces the soft backplate; the street board stands on the wall itself.
+    this.backplate = this.cabinetLayer || this.streetLayout ? null : this.buildBackplate(g);
 
     if (animate && !this.reducedMotion) this.transitionStart = this.time;
     this.wake();
@@ -363,7 +409,8 @@ export class BoardRenderer {
 
   private pluck(row: number, peg: number): void {
     const g = this.geometry;
-    if (!g || this.neon || this.reducedMotion || row >= this.stringAmp.length) return;
+    if (!g || this.neon || this.streetLayout || this.reducedMotion || row >= this.stringAmp.length)
+      return;
     const max = g.rowGap * 0.2;
     this.stringAmp[row] = Math.min(max, (this.stringAmp[row] ?? 0) + g.rowGap * 0.11);
     this.stringHitX[row] = pegX(g, row, peg);
@@ -403,7 +450,14 @@ export class BoardRenderer {
       ctx.setTransform(d, 0, 0, d, 0, 0);
     }
 
-    if (!this.neon) this.drawStrings(g, transitioning ? sinceTransition : Infinity);
+    if (this.streetBack) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.streetBack, 0, 0);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+
+    if (!this.neon && !this.streetLayout)
+      this.drawStrings(g, transitioning ? sinceTransition : Infinity);
 
     // Pegs.
     if (transitioning) {
@@ -418,8 +472,37 @@ export class BoardRenderer {
       ctx.setTransform(d, 0, 0, d, 0, 0);
     }
 
+    // Street: a hit peg lights up (the lit pearl sprite fades out over it).
+    if (this.streetLayout && this.pegLitImg && this.pegFlash.size > 0) {
+      const lit = this.pegLitImg;
+      const w = lit.width / d;
+      const h = lit.height / d;
+      for (const [key, t] of this.pegFlash) {
+        const age = this.time - t;
+        if (age >= PEG_FLASH * 1.6) {
+          this.pegFlash.delete(key);
+          continue;
+        }
+        const row = Math.floor(key / 32);
+        ctx.globalAlpha = 1 - age / (PEG_FLASH * 1.6);
+        ctx.drawImage(
+          lit,
+          pegX(g, row, key % 32) - w * PEG_SPRITE.cx,
+          pegY(g, row) - h * PEG_SPRITE.cy,
+          w,
+          h,
+        );
+      }
+      ctx.globalAlpha = 1;
+    }
+
     // Peg flashes: off — the plucked string already marks the hit, a glow blob looked dirty.
-    if ((SHOW_PEG_FLASH || this.neon) && this.pegGlowImg && this.pegFlash.size > 0) {
+    if (
+      !this.streetLayout &&
+      (SHOW_PEG_FLASH || this.neon) &&
+      this.pegGlowImg &&
+      this.pegFlash.size > 0
+    ) {
       const warm = this.pegGlowImg;
       const cool = this.pegGlowB ?? warm;
       const size = g.pegRadius * 8;
@@ -443,7 +526,125 @@ export class BoardRenderer {
     }
 
     this.drawBins(g, transitioning ? popIn((sinceTransition - g.rows * 0.016) / 0.22) : 1);
+    if (this.streetFront) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.streetFront, 0, 0);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
     this.drawBalls(g);
+  }
+
+  /** Street sprites at this layout's sizes, the cups per multiplier, and the two static layers. */
+  private buildStreet(g: BoardGeometry, sp: StreetSprites, lay: StreetLayout): void {
+    const d = this.dpr;
+    const sized = (img: HTMLImageElement, w: number, h: number, crop = 0) => {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * d));
+      c.height = Math.max(1, Math.round(h * d));
+      const cx = c.getContext('2d');
+      if (cx) {
+        cx.imageSmoothingQuality = 'high';
+        cx.drawImage(
+          img,
+          crop,
+          crop,
+          img.width - 2 * crop,
+          img.height - 2 * crop,
+          0,
+          0,
+          c.width,
+          c.height,
+        );
+      }
+      return c;
+    };
+    const pegW = g.spacing * PEG_SPRITE.perPitch;
+    this.pegImg = sized(sp.peg, pegW, pegW * PEG_SPRITE.aspect);
+    // the lit peg carries a halo: same pearl size, so its box is wider by the halo
+    const litW = pegW * (sp.pegLit.width / sp.peg.width);
+    this.pegLitImg = sized(sp.pegLit, litW, litW * (sp.pegLit.height / sp.pegLit.width));
+    const ballW = g.spacing * BALL_PER_PITCH;
+    this.ballImg = sized(sp.ball, ballW, ballW);
+
+    // cups: one per bin, coloured by its multiplier; the lit copy is the same cup brightened
+    this.bins = this.table.map((m) => {
+      const cup = sp.cups[streetTier(m)] ?? sp.cups[0] ?? sp.peg;
+      const normal = sized(cup, lay.cupW, lay.cupH, 4);
+      const lit = document.createElement('canvas');
+      lit.width = normal.width;
+      lit.height = normal.height;
+      const lx = lit.getContext('2d');
+      if (lx) {
+        lx.drawImage(normal, 0, 0);
+        lx.globalCompositeOperation = 'lighter';
+        lx.globalAlpha = 0.55;
+        lx.drawImage(normal, 0, 0);
+      }
+      return { normal, lit, pad: 0 };
+    });
+
+    const layer = () => {
+      const c = document.createElement('canvas');
+      c.width = this.canvas.width;
+      c.height = this.canvas.height;
+      const cx = c.getContext('2d');
+      cx?.setTransform(d, 0, 0, d, 0, 0);
+      return [c, cx] as const;
+    };
+
+    const [back, bx] = layer();
+    if (bx && lay.title) {
+      bx.imageSmoothingQuality = 'high';
+      bx.shadowColor = 'rgba(8, 2, 10, 0.75)';
+      bx.shadowBlur = 10 * d;
+      bx.shadowOffsetY = 4 * d;
+      bx.drawImage(sp.title, lay.title.x, lay.title.y, lay.title.w, lay.title.h);
+    }
+    this.streetBack = back;
+
+    const [front, fx] = layer();
+    if (fx) {
+      const { shelf, strip } = lay;
+      fx.drawImage(sp.shelf, shelf.x, shelf.y, shelf.w, shelf.h);
+      // the label strip: dark, a warm hairline on top, a soft shadow
+      fx.save();
+      fx.shadowColor = 'rgba(5, 2, 6, 0.5)';
+      fx.shadowBlur = 6 * d;
+      fx.shadowOffsetY = 2 * d;
+      fx.fillStyle = 'rgba(12, 6, 14, 0.86)';
+      pathRoundRect(fx, strip.x, strip.y, strip.w, strip.h, 7);
+      fx.fill();
+      fx.restore();
+      fx.save();
+      pathRoundRect(fx, strip.x, strip.y, strip.w, strip.h, 7);
+      fx.clip();
+      fx.fillStyle = 'rgba(255, 200, 120, 0.22)';
+      fx.fillRect(strip.x, strip.y, strip.w, 1);
+      fx.restore();
+      // one number under each cup, in its tier's colour, shrunk to fit narrow cups
+      fx.textAlign = 'center';
+      fx.textBaseline = 'middle';
+      const max = g.binPitch - 5; // at least 2.5 pt between neighbouring numbers
+      this.table.forEach((m, k) => {
+        const text = formatMultiplier(m, false);
+        // the app's face at 12 px; a long number on a narrow cup (1000 on 16 rows) takes the condensed face
+        // first and only then gets smaller, so it stays readable
+        const fit = (face: string, weight: number, base: number) => {
+          fx.font = `${weight} ${base}px ${face}`;
+          const w = fx.measureText(text).width;
+          return w > max ? (base * max) / w : base;
+        };
+        let size = fit(STREET_FONT, 800, 12);
+        if (size >= 10) fx.font = `800 ${size}px ${STREET_FONT}`;
+        else {
+          size = Math.max(7, fit(CONDENSED_FONT, 700, 13));
+          fx.font = `700 ${size}px ${CONDENSED_FONT}`;
+        }
+        fx.fillStyle = STRIP_INK[streetTier(m)];
+        fx.fillText(text, binCenterX(g, k), strip.y + strip.h / 2 + 0.5);
+      });
+    }
+    this.streetFront = front;
   }
 
   /** Cabinet art plus the neon tubes inside its playfield, pre-rendered once per layout. */
@@ -804,6 +1005,15 @@ export class BoardRenderer {
     const img = this.pegImg;
     if (!img) return;
     const d = this.dpr;
+    if (this.streetLayout) {
+      const w = (img.width / d) * scale;
+      const h = (img.height / d) * scale;
+      const x = pegX(g, row, index) - w * PEG_SPRITE.cx;
+      const y = pegY(g, row) - h * PEG_SPRITE.cy;
+      if (scale === 1) ctx.drawImage(img, Math.round(x * d) / d, Math.round(y * d) / d, w, h);
+      else ctx.drawImage(img, x, y, w, h);
+      return;
+    }
     // Snapped to device pixels and drawn at the sprite's own size, so all pegs look identical
     // (fractional positions made some of them softer and seemingly bigger).
     const side = img.width / d;
@@ -846,8 +1056,10 @@ export class BoardRenderer {
     const img = this.ballImg;
     if (!img || this.balls.length === 0) return;
     const { ctx } = this;
-    const size = g.ballRadius * BALL_SPRITE_SCALE * 2;
-    const trail = this.reducedMotion ? 0 : TRAIL;
+    const size = this.streetLayout
+      ? g.spacing * BALL_PER_PITCH
+      : g.ballRadius * BALL_SPRITE_SCALE * 2;
+    const trail = this.reducedMotion ? 0 : this.streetLayout ? STREET_TRAIL : TRAIL;
 
     ctx.globalCompositeOperation = 'lighter';
     for (const ball of this.balls) {

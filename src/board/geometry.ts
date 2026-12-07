@@ -27,6 +27,8 @@ export interface BoardGeometry {
   binWidth: number;
   /** Distance between bin centres; equals `spacing` unless the bins are spread over a wider shelf. */
   binPitch: number;
+  /** Bottom of the multipliers when they are drawn under the bins (street: the label strip), not inside them. */
+  labelsBottom?: number;
 }
 
 const ROW_GAP_RATIO = 0.92;

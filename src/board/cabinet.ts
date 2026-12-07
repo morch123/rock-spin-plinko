@@ -101,7 +101,8 @@ export const MINIMAL_LAYOUT: CabinetLayout = {
   pegEdge: 0.5,
 };
 
-export const CABINETS: Record<Skin, { url: string; layout: CabinetLayout }> = {
+/** Cabinet art per design; «street» has none (its board stands on the wall, see board/street.ts). */
+export const CABINETS: Record<Exclude<Skin, 'street'>, { url: string; layout: CabinetLayout }> = {
   guitar: { url: cabinetUrl, layout: CABINET_LAYOUT },
   minimal: { url: minimalUrl, layout: MINIMAL_LAYOUT },
 };

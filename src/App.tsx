@@ -21,8 +21,11 @@ import { TopBar } from './ui/TopBar';
 const DevPanel = lazy(() => import('./dev/DevPanel'));
 const params = new URLSearchParams(window.location.search);
 const DEV_MODE = params.get('dev') === '1';
-/** ?skin=guitar|minimal opens a given board design (and remembers it). */
+/** ?skin=guitar|minimal|street opens a given board design (and remembers it). */
 const URL_SKIN = params.get('skin');
+/** ?lang=ru|en: the language of the app that frames the game (Rock Spin): it wins over Telegram's and the saved one. */
+const URL_LANG = params.get('lang');
+const FRAMED_LANG = URL_LANG === 'ru' || URL_LANG === 'en' ? URL_LANG : null;
 
 export function App() {
   const [storage] = useState(safeStorage);
@@ -51,12 +54,16 @@ export function App() {
     // Dev builds only: lets you poke the engine from the console. Stripped from production.
     if (import.meta.env.DEV) (window as { __plinko?: PlinkoGame }).__plinko = game;
   }, [game]);
+  // the design also styles the page around the board (styles/street.css)
+  useEffect(() => {
+    document.documentElement.dataset.skin = prefs.skin;
+  }, [prefs.skin]);
   usePersistence(game, prefs, storage, key);
   useTelegram(game);
   useGameSounds(game, sound, prefs.sound);
 
   return (
-    <I18nProvider lang={prefs.lang ?? detectLang()}>
+    <I18nProvider lang={FRAMED_LANG ?? prefs.lang ?? detectLang()}>
       <GameContext.Provider value={game}>
         <AppContext.Provider value={services}>
           <Screen toast={toast} onToastDone={clearToast} />

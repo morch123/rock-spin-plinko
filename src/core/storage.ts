@@ -20,10 +20,12 @@ export function saveKey(telegramUserId: string | null): string {
 
 export type Lang = 'ru' | 'en';
 
-/** Two board designs: a V-shaped guitar body or a minimalist glass triangle. */
-export type Skin = 'guitar' | 'minimal';
+/** Board designs: a V-shaped guitar body, a minimalist glass triangle, or «street» — the Rock Spin app's look
+ *  (pegs on a night brick wall, cups on a gold shelf), opened by the app with ?skin=street. */
+export type Skin = 'guitar' | 'minimal' | 'street';
 
-export const isSkin = (v: unknown): v is Skin => v === 'guitar' || v === 'minimal';
+export const isSkin = (v: unknown): v is Skin =>
+  v === 'guitar' || v === 'minimal' || v === 'street';
 
 export interface Prefs {
   sound: boolean;
