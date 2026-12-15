@@ -74,31 +74,36 @@ export function computeStreetGeometry(
   height: number,
   rows: number,
 ): { geometry: BoardGeometry; layout: StreetLayout } {
-  // Cups (and the digits under them) always fill the width: on a short screen they keep their size, so the numbers
-  // never crowd. What gives way, in this order: the title (it takes only the height that is left), then the room
-  // between rows (down to MIN_ROW_RATIO of the pitch), and only then the pegs get smaller.
+  // The board keeps the mockup's shape on every screen: the cups stay tied to the pegs (PEG_TO_CUP), so the outer cups
+  // stand just beyond the pyramid's last row as on the mockup. On a wide enough screen the cups fill the width. What
+  // gives way on a short one, in this order: the title (it takes only the height that is left), then the room between
+  // rows (down to MIN_ROW_RATIO of the pitch), and then the whole board — pegs, cups, shelf and strip together — gets
+  // smaller and stays centred (Karyna, 15.12, 375×600: «тут явно что то не так» — the cups used to keep the full width
+  // while only the pegs shrank, so two cups on each side stood out past the pyramid). The digits shrink to their cups.
   const fixed = SHELF_H + STRIP_GAP + STRIP_H;
-  const cupPitch = (width - 2 * CUP_MARGIN) / (rows + 1);
-  const cupW = cupPitch * CUP_W;
-  const ch = cupW * CUP_ASPECT;
-  let s = cupPitch * PEG_TO_CUP;
+  /** cup height per peg pitch */
+  const cupPerPeg = (CUP_W * CUP_ASPECT) / PEG_TO_CUP;
+  let s = ((width - 2 * CUP_MARGIN) / (rows + 1)) * PEG_TO_CUP;
   let ratio = ROW_RATIO;
   /** height from the top of the canvas to the bottom: the ball's spawn point and a little air above row 0, the rows,
    *  the drop into the cups, the cups, the shelf and the strip */
   const needed = (pitch: number, r: number) =>
-    pitch * SPAWN + TOP_AIR + (rows - 1) * r * pitch + pitch * LAST_ROW_TO_CUPS + ch + fixed;
+    pitch * (SPAWN + (rows - 1) * r + LAST_ROW_TO_CUPS + cupPerPeg) + TOP_AIR + fixed;
   if (needed(s, ratio) > height) {
     ratio = Math.max(
       MIN_ROW_RATIO,
-      (height - s * SPAWN - TOP_AIR - s * LAST_ROW_TO_CUPS - ch - fixed) / ((rows - 1) * s),
+      (height - TOP_AIR - fixed - s * (SPAWN + LAST_ROW_TO_CUPS + cupPerPeg)) / ((rows - 1) * s),
     );
     if (needed(s, ratio) > height) {
       s = Math.max(
         4,
-        (height - TOP_AIR - ch - fixed) / (SPAWN + (rows - 1) * ratio + LAST_ROW_TO_CUPS),
+        (height - TOP_AIR - fixed) / (SPAWN + (rows - 1) * ratio + LAST_ROW_TO_CUPS + cupPerPeg),
       );
     }
   }
+  const cupPitch = s / PEG_TO_CUP;
+  const cupW = cupPitch * CUP_W;
+  const ch = cupW * CUP_ASPECT;
   const rowGap = s * ratio;
   const centerX = width / 2;
   const half = ((rows + 1) * cupPitch) / 2;
