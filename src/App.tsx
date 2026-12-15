@@ -26,6 +26,10 @@ const URL_SKIN = params.get('skin');
 /** ?lang=ru|en: the language of the app that frames the game (Rock Spin): it wins over Telegram's and the saved one. */
 const URL_LANG = params.get('lang');
 const FRAMED_LANG = URL_LANG === 'ru' || URL_LANG === 'en' ? URL_LANG : null;
+/** Framed by the Rock Spin app: the app already keeps the game below the notch and Telegram's buttons. Inside a frame
+ *  WebKit still reports the phone's own safe area, so counting it here again left an empty band over the header
+ *  (Karyna, 15.12, Telegram on an iPhone). styles/street.css zeroes the top inset when this is set. */
+if (window.parent !== window) document.documentElement.dataset.framed = '';
 
 export function App() {
   const [storage] = useState(safeStorage);

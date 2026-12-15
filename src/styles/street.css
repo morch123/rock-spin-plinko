@@ -2,8 +2,8 @@
  * «Street» design (?skin=street, opened by the Rock Spin app): the page around the board in the app's own language,
  * built to the approved mockup «Стена» (RockSpin-app-art/plinko-mockups, 390×844 pt):
  *   one header row (back, balance capsule, three round buttons), the board full-bleed on a night brick wall,
- *   the last results as capsules, the bet panel as a dark card of capsules with the app's pink switch thumb,
- *   and the app's main button (dark pill, purple → pink edge) for the drop.
+ *   the last results as capsules, and the app's bet panel (Rock Spin games/panel.css, since 15.12): the full width down
+ *   to the screen's bottom edge, raised quiet capsules, the picked value and the drop on our warm white, no pink.
  * Everything is scoped to html[data-skin='street'], so the guitar and minimal designs stay as they are.
  */
 
@@ -64,6 +64,13 @@ html[data-skin='street'] .stage::after {
 }
 
 /* ---------- page: one column at every width ---------- */
+
+/* framed by the Rock Spin app (App.tsx sets data-framed): the app already keeps the frame below the notch and
+   Telegram's buttons, so the page adds no top inset of its own (Karyna, 15.12: an empty band over the header in
+   Telegram on an iPhone, ~50 pt — WebKit gives a frame the phone's safe area too) */
+html[data-skin='street'][data-framed] {
+  --safe-top: 0px;
+}
 
 html[data-skin='street'] .app,
 html[data-skin='street'] .app[class] {
@@ -266,15 +273,21 @@ html[data-skin='street'] .panel[class] {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-height: 248px;
+  /* the controls' height (222) + the padding, so the panel does not jump between drop and auto */
+  min-height: calc(236px + var(--safe-bottom) + 16px);
   /* the board, cups and results sit higher than on the mockup (Ilya and Karyna, 2026-11-30): up to 28 pt more air
-     above the panel on tall phones; short screens keep the mockup's 16 pt so the board does not shrink for it */
-  margin: clamp(16px, calc(100dvh - 800px + 16px), 44px) 0 0;
-  padding: 14px;
+     above the panel on tall phones; short screens keep the mockup's 16 pt so the board does not shrink for it.
+     The Rock Spin app's bet panel (games/panel.css, as in Mines; Karyna, 15.12: «подгони под наш стиль»): the full
+     width of the screen and down to its bottom edge, rounded on top, the home bar's inset inside it. */
+  margin: clamp(16px, calc(100dvh - 800px + 16px), 44px) -12px
+    calc(-1 * (var(--safe-bottom) + 12px));
+  padding: 14px 14px calc(var(--safe-bottom) + 16px);
   border: 0;
-  border-radius: 18px;
-  background: var(--st-card);
-  box-shadow: 0 -6px 24px rgba(5, 2, 6, 0.45);
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(180deg, rgba(24, 12, 24, 0.95), rgba(13, 8, 15, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 246, 0.14),
+    0 -8px 26px rgba(5, 2, 6, 0.5);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   grid-area: auto;
@@ -341,33 +354,52 @@ html[data-skin='street'] .input__suffix {
   color: var(--st-muted);
 }
 
-/* ½ ×2 Макс: quiet capsules */
-html[data-skin='street'] .bet-row .chip {
+/* The Rock Spin app's panel look (games/panel.css; Karyna, 15.12: «подгони под наш стиль кнопки»): quiet raised
+   capsules, the picked value and the main button in our warm white with a darker wall under them, no pink. Each rule
+   names its hover and press too: the base designs' hover colours are more specific, and a tap leaves hover on a phone. */
+
+/* ½ ×2 Макс: quiet raised capsules (Mines' Мин ½ ×2 Макс) */
+html[data-skin='street'] .bet-row .chip,
+html[data-skin='street'] .bet-row .chip:hover:not(:disabled) {
   flex: none;
   height: 46px;
   min-width: 46px;
   padding: 0 14px;
   border: 0;
   border-radius: 23px;
-  background: var(--st-surface);
-  box-shadow: inset 0 0 0 1px var(--st-line);
+  background: linear-gradient(180deg, #22141f, #150c16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 246, 0.16),
+    inset 0 0 0 1px rgba(255, 240, 246, 0.08),
+    0 2px 0 #07030a;
   font: 700 14.5px / 1 var(--font-ui);
   color: var(--st-ink);
 }
+html[data-skin='street'] .bet-row .chip:active:not(:disabled) {
+  background: linear-gradient(180deg, #22141f, #150c16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 246, 0.16),
+    inset 0 0 0 1px rgba(255, 240, 246, 0.08),
+    0 1px 0 #07030a;
+  transform: translateY(1px);
+}
 
-/* quick amounts: one capsule, the picked one on the pink thumb */
+/* quick amounts: one capsule, the picked one on the warm white thumb (Mines' mines count) */
 html[data-skin='street'] .quick-row {
   position: relative;
   display: flex;
+  align-items: center;
   gap: 2px;
-  height: 38px;
+  height: 42px;
   margin: 0;
   padding: 3px;
-  border-radius: 19px;
+  border-radius: 21px;
   background: var(--st-surface);
   box-shadow: inset 0 0 0 1px var(--st-line);
 }
-html[data-skin='street'] .quick-row .chip {
+html[data-skin='street'] .quick-row .chip,
+html[data-skin='street'] .quick-row .chip:hover:not(:disabled),
+html[data-skin='street'] .quick-row .chip:active:not(:disabled) {
   flex: 1;
   width: auto;
   max-width: none;
@@ -375,15 +407,20 @@ html[data-skin='street'] .quick-row .chip {
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 18px;
   background: none;
   box-shadow: none;
-  font: 700 13.5px / 1 var(--font-ui);
+  font: 700 14px / 1 var(--font-ui);
   color: var(--st-faint);
+  transform: none;
 }
-html[data-skin='street'] .quick-row .chip--active {
-  background: var(--st-accent);
-  color: #fff;
+html[data-skin='street'] .quick-row .chip--active,
+html[data-skin='street'] .quick-row .chip--active:hover:not(:disabled),
+html[data-skin='street'] .quick-row .chip--active:active:not(:disabled) {
+  height: calc(100% - 2px);
+  background: linear-gradient(180deg, #ece1dc, #d9c9c4);
+  box-shadow: 0 2px 0 #b3a19c;
+  color: #2a0b1c;
 }
 /* a wrong amount: said in a small pill over the panel, the layout does not move */
 html[data-skin='street'] .field__error {
@@ -404,7 +441,7 @@ html[data-skin='street'] .field__error:empty {
   display: none;
 }
 
-/* rows: a capsule with round − + ; risk: the app's switch */
+/* rows: a capsule with raised round − + ; risk: one capsule with the warm white thumb */
 html[data-skin='street'] .field--rows {
   flex: none;
 }
@@ -423,7 +460,8 @@ html[data-skin='street'] .stepper {
   background: var(--st-surface);
   box-shadow: inset 0 0 0 1px var(--st-line);
 }
-html[data-skin='street'] .stepper__btn {
+html[data-skin='street'] .stepper__btn,
+html[data-skin='street'] .stepper__btn:hover:not(:disabled) {
   display: grid;
   place-items: center;
   width: 36px;
@@ -431,8 +469,20 @@ html[data-skin='street'] .stepper__btn {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--st-ctl);
+  background: linear-gradient(180deg, #22141f, #150c16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 246, 0.16),
+    inset 0 0 0 1px rgba(255, 240, 246, 0.08),
+    0 2px 0 #07030a;
   color: var(--st-ink);
+}
+html[data-skin='street'] .stepper__btn:active:not(:disabled) {
+  background: linear-gradient(180deg, #22141f, #150c16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 246, 0.16),
+    inset 0 0 0 1px rgba(255, 240, 246, 0.08),
+    0 1px 0 #07030a;
+  transform: translateY(1px);
 }
 html[data-skin='street'] .stepper__btn svg {
   width: 16px;
@@ -447,6 +497,7 @@ html[data-skin='street'] .stepper__value {
 }
 html[data-skin='street'] .segmented {
   display: flex;
+  align-items: center;
   gap: 2px;
   height: 46px;
   padding: 3px;
@@ -455,7 +506,8 @@ html[data-skin='street'] .segmented {
   background: var(--st-surface);
   box-shadow: inset 0 0 0 1px var(--st-line);
 }
-html[data-skin='street'] .segmented__item {
+html[data-skin='street'] .segmented__item,
+html[data-skin='street'] .segmented__item:hover:not(:disabled) {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -464,65 +516,98 @@ html[data-skin='street'] .segmented__item {
   border-radius: 20px;
   background: none;
   box-shadow: none;
-  font: 700 11.5px / 1 var(--font-ui);
+  font: 700 12px / 1 var(--font-ui);
   color: var(--st-faint);
 }
-html[data-skin='street'] .segmented__item[aria-checked='true'] {
-  background: var(--st-accent);
-  color: #fff;
+html[data-skin='street'] .segmented__item[aria-checked='true'],
+html[data-skin='street'] .segmented__item[aria-checked='true']:hover:not(:disabled),
+html[data-skin='street'] .segmented__item[aria-checked='true']:disabled {
+  height: calc(100% - 2px);
+  background: linear-gradient(180deg, #ece1dc, #d9c9c4);
+  box-shadow: 0 2px 0 #b3a19c;
+  color: #2a0b1c;
+  opacity: 1;
 }
 html[data-skin='street'] .segmented__item:disabled:not([aria-checked='true']) {
   opacity: 0.5;
 }
 
-/* auto: a round quiet button; drop: the app's main button */
-html[data-skin='street'] .auto-btn {
+/* auto: a round raised quiet button beside the main one, as tall as it; drop: the app's main button */
+html[data-skin='street'] .action-row {
+  align-items: flex-start;
+}
+html[data-skin='street'] .auto-btn,
+html[data-skin='street'] .auto-btn:hover:not(:disabled) {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--st-surface);
-  box-shadow: inset 0 0 0 1px var(--st-line);
+  background: linear-gradient(180deg, #22141f, #150c16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 246, 0.16),
+    inset 0 0 0 1px rgba(255, 240, 246, 0.08),
+    0 2px 0 #07030a;
   font: 700 8.5px / 1 var(--font-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--st-muted);
+}
+html[data-skin='street'] .auto-btn:active:not(:disabled) {
+  background: linear-gradient(180deg, #22141f, #150c16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 246, 0.16),
+    inset 0 0 0 1px rgba(255, 240, 246, 0.08),
+    0 1px 0 #07030a;
+  transform: translateY(1px);
 }
 html[data-skin='street'] .auto-btn svg {
   width: 17px;
   height: 17px;
   color: var(--st-ink);
 }
-html[data-skin='street'] .drop-btn {
+html[data-skin='street'] .drop-btn,
+html[data-skin='street'] .drop-btn:hover:not(:disabled),
+html[data-skin='street'] .drop-btn--stop,
+html[data-skin='street'] .drop-btn--stop:hover:not(:disabled) {
+  --wall: 4px;
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 56px;
-  padding: 0;
-  border: 1.5px solid transparent;
-  border-radius: 28px;
-  background:
-    linear-gradient(#140b18, #140b18) padding-box,
-    linear-gradient(90deg, #9548c9, #e84a9e 30%, #ec5aa8) border-box;
+  height: 52px;
+  margin: 0 0 6px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #f1e7e2 0%, #e6d9d4 55%, #d3c1bc 100%);
   box-shadow:
-    inset 0 0 6px rgba(255, 72, 168, 0.35),
-    0 0 6px rgba(255, 72, 168, 0.55),
-    0 0 18px rgba(255, 72, 168, 0.18);
-  color: #fff;
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 var(--wall) 0 #b3a19c,
+    0 calc(var(--wall) + 1px) 0 #857370,
+    0 10px 18px rgba(0, 0, 0, 0.35);
+  color: #2a0b1c;
   text-shadow: none;
+  filter: none;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+html[data-skin='street'] .drop-btn:active:not(:disabled) {
+  --wall: 2px;
+  background: linear-gradient(180deg, #f1e7e2 0%, #e6d9d4 55%, #d3c1bc 100%);
+  transform: translateY(3px);
 }
 html[data-skin='street'] .drop-btn__label {
-  font: 800 18px / 1 var(--font-ui);
-  letter-spacing: 0.1em;
+  font: 800 17px / 1.1 var(--font-ui);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #fff;
+  color: #2a0b1c;
 }
 html[data-skin='street'] .drop-btn__hint {
   display: none;
@@ -530,7 +615,7 @@ html[data-skin='street'] .drop-btn__hint {
 html[data-skin='street'] .drop-btn__count {
   position: absolute;
   top: 50%;
-  right: 16px;
+  right: 14px;
   transform: translateY(-50%);
   min-width: 22px;
   height: 22px;
@@ -539,21 +624,22 @@ html[data-skin='street'] .drop-btn__count {
   display: grid;
   place-items: center;
   font: 800 11px / 1 var(--font-ui);
-  color: #fff;
-  background: var(--st-accent);
+  color: #f1e7e2;
+  background: #2a0b1c;
 }
 html[data-skin='street'] .drop-btn:disabled {
   opacity: 0.45;
-  box-shadow: none;
-}
-html[data-skin='street'] .drop-btn--stop {
-  background:
-    linear-gradient(#2a0d1e, #2a0d1e) padding-box,
-    linear-gradient(90deg, #9548c9, #e84a9e 30%, #ec5aa8) border-box;
+  color: #2a0b1c;
 }
 html[data-skin='street'] .drop-btn__stats {
   font: 600 11px / 1.3 var(--font-ui);
-  color: var(--st-muted);
+  color: rgba(42, 11, 28, 0.66);
+}
+html[data-skin='street'] .drop-btn__stats .win {
+  color: #6b4b00;
+}
+html[data-skin='street'] .drop-btn__stats .loss {
+  color: #7d1530;
 }
 
 /* the base design's dot before each result and its first-chip effects stay out */
@@ -605,59 +691,132 @@ html[data-skin='street'] .sheet .field__label {
   color: var(--st-muted);
 }
 
-/* the tour: a pink ring like the app's neon, the card and buttons of the app */
+/* the tour: the Rock Spin app's games tutorial (games/tutorial.css; Karyna, 15.12: «подгони под наш стиль кнопки
+   обучения»): the rest dimmed, the spot lit in gold, the tip card with the count in its corner, «Назад» quiet,
+   the next step on the warm white main button, «Пропустить» small and underlined under them */
 html[data-skin='street'] .tour__dim path {
-  fill: rgba(6, 3, 8, 0.74);
+  fill: rgba(6, 3, 7, 0.82);
 }
 html[data-skin='street'] .tour__ring {
-  border-radius: 18px;
+  border-radius: 20px;
   box-shadow:
-    0 0 0 1.5px var(--st-neon),
-    0 0 14px 2px rgba(255, 72, 168, 0.45);
+    inset 0 0 0 2px #ffc24a,
+    0 0 0 1px rgba(255, 194, 74, 0.35),
+    0 0 22px 3px rgba(255, 176, 60, 0.45);
 }
 html[data-skin='street'] .tour__card {
+  width: min(350px, calc(100vw - 24px));
+  padding: 16px 14px 14px;
   border: 0;
-  border-radius: 18px;
-  background: #120c14;
+  border-radius: 20px;
+  background:
+    radial-gradient(160px 110px at 0% 0%, rgba(214, 52, 134, 0.16), rgba(0, 0, 0, 0) 70%),
+    linear-gradient(160deg, rgba(40, 29, 44, 0.92), rgba(27, 20, 29, 0.94) 70%);
   box-shadow:
-    inset 0 0 0 1px var(--st-line),
-    0 16px 40px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 240, 246, 0.12),
+    inset 0 0 0 1px rgba(255, 240, 246, 0.05),
+    0 18px 44px rgba(0, 0, 0, 0.6);
 }
 html[data-skin='street'] .tour__step {
-  font: 700 10.5px / 1 var(--font-ui);
-  letter-spacing: 0.1em;
+  display: none;
+}
+html[data-skin='street'] .tour__count {
+  display: block;
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  font: 700 12.5px / 17px var(--font-ui);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
   color: var(--st-muted);
 }
 html[data-skin='street'] .tour__title {
-  margin-top: 6px;
-  font: 800 19px / 1.15 var(--font-ui);
-  letter-spacing: 0.01em;
+  margin: 0;
+  padding-right: 34px;
+  font: 800 17px / 1.2 var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--st-ink);
 }
 html[data-skin='street'] .tour__text {
-  font: 500 13.5px / 1.45 var(--font-ui);
-  color: #d9d0dc;
-}
-html[data-skin='street'] .tour__skip {
-  font: 600 13px / 1 var(--font-ui);
+  margin: 5px 0 0;
+  font: 500 13.5px / 1.35 var(--font-ui);
   color: var(--st-muted);
 }
-html[data-skin='street'] .tour__back {
-  border-radius: 22px;
+html[data-skin='street'] .tour__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+html[data-skin='street'] .tour__back,
+html[data-skin='street'] .tour__back:hover {
+  order: 1;
+  flex: none;
+  min-height: 0;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
   background: var(--st-surface);
   box-shadow: inset 0 0 0 1px var(--st-line);
-  font: 700 14px / 1 var(--font-ui);
+  font: 700 12.5px / 1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--st-ink);
 }
-html[data-skin='street'] .tour__next {
-  border: 1.5px solid transparent;
-  border-radius: 22px;
-  background:
-    linear-gradient(#140b18, #140b18) padding-box,
-    linear-gradient(90deg, #9548c9, #ff48a8) border-box;
-  font: 800 14px / 1 var(--font-ui);
-  letter-spacing: 0.06em;
-  color: #fff;
+html[data-skin='street'] .tour__next,
+html[data-skin='street'] .tour__next:hover {
+  --wall: 3px;
+  order: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 40px;
+  margin: 0 0 3px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #f1e7e2 0%, #e6d9d4 55%, #d3c1bc 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 var(--wall) 0 #b3a19c,
+    0 calc(var(--wall) + 1px) 0 #857370,
+    0 10px 18px rgba(0, 0, 0, 0.35);
+  font: 800 14.5px / 1.1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2a0b1c;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+html[data-skin='street'] .tour__next:active {
+  --wall: 1px;
+  transform: translateY(2px);
+}
+html[data-skin='street'] .tour__skip {
+  order: 3;
+  flex: 1 0 100%;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  text-align: center;
+  font: 600 12.5px / 1 var(--font-ui);
+  color: var(--st-muted);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 240, 246, 0.35);
+  text-underline-offset: 3px;
+}
+/* a 44 pt target round the small link, as in the app */
+html[data-skin='street'] .tour__skip {
+  position: relative;
+}
+html[data-skin='street'] .tour__skip::after {
+  content: '';
+  position: absolute;
+  inset: -14px 25%;
 }
 
 html[data-skin='street'] .toast {
@@ -733,7 +892,7 @@ html[data-skin='street'] .auto-form .drop-btn {
   width: 100%;
 }
 html[data-skin='street'] .range {
-  accent-color: var(--st-accent);
+  accent-color: #d9c9c4;
 }
 
 /* sizes the base design forces in windows and on short screens */
@@ -746,16 +905,10 @@ html[data-skin='street'] .auto-form .input {
 html[data-skin='street'] .auto-form .input input {
   font-size: 16px;
 }
-/* no glint over the main button, no orange when pressed: the app's main button stays itself */
+/* no glint over the main button: the app's main button stays itself */
 html[data-skin='street'] .drop-btn::after,
 html[data-skin='street'] .drop-btn::before {
   display: none;
-}
-html[data-skin='street'] .drop-btn:active:not(:disabled) {
-  background:
-    linear-gradient(#1d0e22, #1d0e22) padding-box,
-    linear-gradient(90deg, #9548c9, #e84a9e 30%, #ec5aa8) border-box;
-  transform: scale(0.98);
 }
 html[data-skin='street'] .mult-chip--win {
   background: #7a2f5c !important;
@@ -772,6 +925,63 @@ html[data-skin='street'] .history td {
 }
 html[data-skin='street'] .history .win {
   color: #ffc061;
+}
+
+/* ---------- short screens (a frame under 700 pt: small phones in Telegram): the app's panel a little tighter, as in
+   Mines (games/panel.css), so the board above keeps more of its size ---------- */
+
+@media (max-height: 700px) {
+  html[data-skin='street'] .panel,
+  html[data-skin='street'] .panel[class] {
+    gap: 8px;
+    min-height: calc(210px + var(--safe-bottom) + 16px);
+    padding-top: 10px;
+  }
+  html[data-skin='street'] .panel .field {
+    gap: 8px;
+  }
+  html[data-skin='street'] .input,
+  html[data-skin='street'] .stepper,
+  html[data-skin='street'] .segmented {
+    height: 42px;
+    border-radius: 21px;
+  }
+  html[data-skin='street'] .bet-row .chip,
+  html[data-skin='street'] .bet-row .chip:hover:not(:disabled) {
+    height: 42px;
+    min-width: 42px;
+    border-radius: 21px;
+  }
+  html[data-skin='street'] .quick-row {
+    height: 38px;
+    border-radius: 19px;
+  }
+  html[data-skin='street'] .quick-row .chip,
+  html[data-skin='street'] .quick-row .chip:hover:not(:disabled),
+  html[data-skin='street'] .quick-row .chip:active:not(:disabled) {
+    border-radius: 16px;
+  }
+  html[data-skin='street'] .stepper__btn,
+  html[data-skin='street'] .stepper__btn:hover:not(:disabled) {
+    width: 32px;
+    height: 32px;
+  }
+  html[data-skin='street'] .segmented__item,
+  html[data-skin='street'] .segmented__item:hover:not(:disabled) {
+    border-radius: 18px;
+  }
+  html[data-skin='street'] .auto-btn,
+  html[data-skin='street'] .auto-btn:hover:not(:disabled) {
+    width: 48px;
+    height: 48px;
+  }
+  html[data-skin='street'] .drop-btn,
+  html[data-skin='street'] .drop-btn:hover:not(:disabled),
+  html[data-skin='street'] .drop-btn--stop,
+  html[data-skin='street'] .drop-btn--stop:hover:not(:disabled) {
+    height: 48px;
+    border-radius: 24px;
+  }
 }
 
 /* ---------- narrow phones (320–374 pt): smaller buttons, the RC words go (the coins say it) ---------- */
@@ -807,18 +1017,23 @@ html[data-skin='street'] .history .win {
     width: 26px;
     height: 26px;
   }
-  html[data-skin='street'] .bet-row .chip {
+  html[data-skin='street'] .bet-row .chip,
+  html[data-skin='street'] .bet-row .chip:hover:not(:disabled) {
     min-width: 42px;
     padding: 0 11px;
   }
   html[data-skin='street'] .stepper {
     width: 96px;
   }
-  html[data-skin='street'] .stepper__btn {
+  html[data-skin='street'] .stepper__btn,
+  html[data-skin='street'] .stepper__btn:hover:not(:disabled) {
     width: 32px;
     height: 32px;
   }
-  html[data-skin='street'] .segmented__item {
+  html[data-skin='street'] .segmented__item,
+  html[data-skin='street'] .segmented__item:hover:not(:disabled),
+  html[data-skin='street'] .segmented__item[aria-checked='true'],
+  html[data-skin='street'] .segmented__item[aria-checked='true']:hover:not(:disabled) {
     font-size: 10.5px;
   }
 }

@@ -2149,6 +2149,9 @@ button:disabled {
   pointer-events: none;
 }
 
+.tour__count {
+  display: none;
+}
 .tour__card {
   position: fixed;
   width: min(340px, calc(100vw - 24px));

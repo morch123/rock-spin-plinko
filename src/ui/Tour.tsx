@@ -47,6 +47,25 @@ const fromElement = (selector: string) => (): Rect | null => {
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 };
 
+/** One box round several elements: the setup step lights the bet, rows and risk, not the panel's whole card, which
+ *  in the street design runs to the screen's edges and under its bottom (as Mines lights its bet group, 15.12). */
+const around =
+  (...selectors: string[]) =>
+  (): Rect | null => {
+    const rs = selectors
+      .map((sel) => document.querySelector(sel)?.getBoundingClientRect())
+      .filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0);
+    if (!rs.length) return null;
+    const x = Math.min(...rs.map((r) => r.left));
+    const y = Math.min(...rs.map((r) => r.top));
+    return {
+      x,
+      y,
+      w: Math.max(...rs.map((r) => r.right)) - x,
+      h: Math.max(...rs.map((r) => r.bottom)) - y,
+    };
+  };
+
 const bins = (): Rect | null => {
   const board = getBoardHandle();
   const canvas = board?.canvas();
@@ -61,7 +80,11 @@ const bins = (): Rect | null => {
 };
 
 const STEPS: Step[] = [
-  { title: 'how1Title', text: 'how1Text', spots: [{ rect: fromElement('.panel') }] },
+  {
+    title: 'how1Title',
+    text: 'how1Text',
+    spots: [{ rect: around('.panel .bet-row', '.panel .quick-row', '.panel .settings-row') }],
+  },
   { title: 'how2Title', text: 'how2Text', spots: [{ rect: fromElement('.board') }], demo: true },
   { title: 'how3Title', text: 'how3Text', spots: [{ rect: bins }] },
   {
@@ -236,14 +259,21 @@ export function Tour({ onClose }: { onClose: () => void }) {
         <p className="tour__step">
           {t.howStep.replace('{n}', String(step + 1)).replace('{total}', String(STEPS.length))}
         </p>
+        {/* the Rock Spin app's count in the corner (street design only) */}
+        <span className="tour__count" aria-hidden="true">
+          {step + 1}/{STEPS.length}
+        </span>
         <h3 key={step} className="tour__title">
           {t[current.title]}
         </h3>
         <p className="tour__text">{t[current.text]}</p>
         <div className="tour__nav">
-          <button type="button" className="tour__skip" onClick={onClose}>
-            {t.howSkip}
-          </button>
+          {/* the last step's button closes the tour already */}
+          {!last && (
+            <button type="button" className="tour__skip" onClick={onClose}>
+              {t.howSkip}
+            </button>
+          )}
           {step > 0 && (
             <button type="button" className="tour__back" onClick={() => go(step - 1)}>
               {t.howBack}
