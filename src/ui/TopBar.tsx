@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import emblemUrl from '../assets/emblem.webp';
+import rcUrl from '../assets/street/rc.webp';
+import usdtUrl from '../assets/street/usdt.webp';
 import { useI18n } from '../i18n/context';
+import { haptics } from '../platform/telegram';
 import { useApp } from './app-context';
+import { useCurrency, type Currency } from './currency';
 import { useGame, useGameState } from './game-context';
 import { useAnimatedNumber, usePrefersReducedMotion } from './hooks';
 import { IconHistory, IconMenu, IconMute, IconSound } from './icons';
@@ -30,7 +34,11 @@ function leaveToApp() {
 export function TopBar() {
   const { t } = useI18n();
   const { prefs, updatePrefs, sound } = useApp();
+  const { switchable } = useCurrency();
   const [open, setOpen] = useState<OpenSheet>(null);
+  // inside the Rock Spin app: the app's own game header — its balance capsule and USDT · RC switch (Karyna, 16.12:
+  // «просто переключатель как и везде»), smaller round buttons (styles/street.css .topbar--app)
+  const appHeader = prefs.skin === 'street' && EMBEDDED && switchable;
 
   // First visit: the tour starts by itself once the board has settled.
   useEffect(() => {
@@ -55,7 +63,7 @@ export function TopBar() {
   };
 
   return (
-    <header className="topbar">
+    <header className={appHeader ? 'topbar topbar--app' : 'topbar'}>
       {prefs.skin === 'street' && EMBEDDED && (
         <button type="button" className="back-btn" aria-label={t.back} onClick={leaveToApp}>
           <svg
@@ -77,7 +85,7 @@ export function TopBar() {
         <img className="brand__emblem" src={emblemUrl} alt="" width={44} height={44} />
         <span className="brand__name">Rock Spin</span>
       </div>
-      <Balance />
+      <Balance app={appHeader} />
       <div className="topbar__actions">
         <button
           type="button"
@@ -117,15 +125,18 @@ export function TopBar() {
   );
 }
 
-function Balance() {
+function Balance({ app }: { app: boolean }) {
   const { t, money } = useI18n();
   const game = useGame();
+  const { cur, setCur } = useCurrency();
   const balance = useGameState((s) => s.balance);
+  // the switch waits while balls are in the air or auto mode runs: each currency is a game of its own
+  const busy = useGameState((s) => s.pending + s.balls > 0 || (s.auto?.running ?? false));
   const reducedMotion = usePrefersReducedMotion();
   const shown = useAnimatedNumber(balance, 450, reducedMotion);
   const [flash, setFlash] = useState<WinFlash | null>(null);
   const valueRef = useRef<HTMLSpanElement>(null);
-  const text = money(shown);
+  const text = app ? appMoney(money(Math.round(shown)), Math.round(shown), cur) : money(shown);
 
   // A long balance on a narrow screen gets a smaller font instead of pushing the buttons off the screen. The
   // digits are tabular, so only the length matters: fit again when it changes and when the screen does.
@@ -168,18 +179,60 @@ function Balance() {
     };
   }, [game]);
 
+  const flashEl = flash && (
+    <span key={flash.key} className={`balance__flash balance__flash--${flash.tier}`}>
+      +{money(flash.payout)}
+    </span>
+  );
+
+  if (app)
+    return (
+      <div className="hdr-cur">
+        <span className="hdr-amount" aria-label={t.balance}>
+          <img
+            className="hdr-amount__coin"
+            src={cur === 'USDT' ? usdtUrl : rcUrl}
+            alt={cur}
+            width={19}
+            height={19}
+          />
+          <span ref={valueRef} className="hdr-amount__value" aria-live="polite">
+            {text}
+          </span>
+          {flashEl}
+        </span>
+        <button
+          type="button"
+          className={cur === 'RC' ? 'cur-toggle is-rc' : 'cur-toggle'}
+          role="switch"
+          aria-checked={cur === 'RC'}
+          aria-label={t.currency}
+          disabled={busy}
+          onClick={() => {
+            haptics.select();
+            setCur(cur === 'USDT' ? 'RC' : 'USDT');
+          }}
+        >
+          <span className="cur-toggle__thumb" aria-hidden="true" />
+          <span className={cur === 'USDT' ? 'is-on' : undefined}>USDT</span>
+          <span className={cur === 'RC' ? 'is-on' : undefined}>RC</span>
+        </button>
+      </div>
+    );
+
   return (
     <div className="balance" aria-label={t.balance}>
       <span className="balance__label">{t.balance}</span>
       <span ref={valueRef} className="balance__value" aria-live="polite">
         {text}
-        <span className="balance__unit"> RC</span>
+        <span className="balance__unit"> {cur}</span>
       </span>
-      {flash && (
-        <span key={flash.key} className={`balance__flash balance__flash--${flash.tier}`}>
-          +{money(flash.payout)}
-        </span>
-      )}
+      {flashEl}
     </div>
   );
+}
+
+/** As in the app's header: USDT always with its cents, RC in whole coins unless there is a fraction. */
+function appMoney(text: string, cents: number, cur: Currency): string {
+  return cur === 'RC' && cents % 100 === 0 ? text.slice(0, -3) : text;
 }

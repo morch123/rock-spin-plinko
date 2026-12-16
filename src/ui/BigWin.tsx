@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatMultiplier } from '../board/theme';
 import { useI18n } from '../i18n/context';
 import { useApp } from './app-context';
+import { useCurrency, type Currency } from './currency';
 import { BIG_WIN } from './effects';
 import { useGame } from './game-context';
 import { Lettered } from './Lettered';
@@ -13,13 +14,6 @@ interface Win {
   bet: number;
   cur: Currency;
 }
-
-type Currency = 'RC' | 'USDT';
-
-/** The game's currency: the Rock Spin app frames the game with `cur=usdt` when the player plays in USDT; RC (the
- *  game's own balance) otherwise. The street burst throws the coins of that currency. */
-const GAME_CURRENCY: Currency =
-  new URLSearchParams(window.location.search).get('cur')?.toLowerCase() === 'usdt' ? 'USDT' : 'RC';
 
 const DURATION = 2200;
 /** Coins in the street burst (their paths are in street.css). */
@@ -37,12 +31,14 @@ export function BigWin({ onHit }: { onHit: (active: boolean) => void }) {
   const game = useGame();
   // street: the multiplier sign goes in front, as on the results row (×50)
   const street = useApp().prefs.skin === 'street';
+  // the street burst throws the coins of the currency being played (ui/currency.ts)
+  const { cur: gameCur } = useCurrency();
   const [win, setWin] = useState<Win | null>(null);
 
   useEffect(() => {
     let key = 0;
     let timer = 0;
-    const show = (multiplier: number, payout: number, bet: number, cur = GAME_CURRENCY) => {
+    const show = (multiplier: number, payout: number, bet: number, cur: Currency = gameCur) => {
       key += 1;
       setWin({ key, multiplier, payout, bet, cur });
       onHit(true);
@@ -68,7 +64,7 @@ export function BigWin({ onHit }: { onHit: (active: boolean) => void }) {
       window.removeEventListener(BIGWIN_PREVIEW, onPreview);
       window.clearTimeout(timer);
     };
-  }, [game, onHit]);
+  }, [game, onHit, gameCur]);
 
   if (!win) return null;
   const title = win.multiplier >= 250 ? t.epicWin : win.multiplier >= 50 ? t.megaWin : t.bigWin;

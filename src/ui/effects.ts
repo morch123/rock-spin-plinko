@@ -16,12 +16,13 @@ export const BIG_WIN = 10;
 
 /** Saves shortly after every change, and immediately when the page is hidden or closed. */
 export function usePersistence(
-  game: PlinkoGame,
+  game: PlinkoGame | null,
   prefs: Prefs,
   storage: Storage | null,
   key?: string,
 ): void {
   useEffect(() => {
+    if (!game) return;
     let timer = 0;
     const save = () => {
       window.clearTimeout(timer);

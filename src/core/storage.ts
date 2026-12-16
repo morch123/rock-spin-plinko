@@ -18,6 +18,9 @@ export function saveKey(telegramUserId: string | null): string {
   return telegramUserId ? `${STORAGE_KEY}.tg${telegramUserId}` : STORAGE_KEY;
 }
 
+/** The USDT demo balance's save (the game framed by the Rock Spin app plays in both currencies): beside the RC one. */
+export const usdtSaveKey = (key: string): string => `${key}.usdt`;
+
 export type Lang = 'ru' | 'en';
 
 /** Board designs: a V-shaped guitar body, a minimalist glass triangle, or «street» — the Rock Spin app's look
@@ -96,7 +99,8 @@ export function writeSave(
  * later account starts fresh.
  */
 function migrateLegacySave(storage: Storage, key: string) {
-  if (key === STORAGE_KEY) return;
+  // the old save is an RC one: it never moves into a USDT save
+  if (key === STORAGE_KEY || key.endsWith('.usdt')) return;
   try {
     const legacy = storage.getItem(STORAGE_KEY);
     if (legacy === null) return;

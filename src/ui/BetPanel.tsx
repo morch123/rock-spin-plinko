@@ -6,6 +6,7 @@ import { MAX_ROWS, MIN_ROWS, RISKS, type Risk } from '../core/multipliers';
 import type { Dictionary } from '../i18n/dictionaries';
 import { useI18n } from '../i18n/context';
 import { haptics } from '../platform/telegram';
+import { useCurrency, withCur } from './currency';
 import { useGame, useGameState } from './game-context';
 import { IconAuto, IconLock, IconMinus, IconPlus } from './icons';
 import { AutoSheet } from './sheets';
@@ -27,6 +28,7 @@ const RISK_LABELS: Record<Risk, keyof Dictionary> = {
 
 export function BetPanel() {
   const { t } = useI18n();
+  const { cur } = useCurrency();
   const game = useGame();
   const balance = useGameState((s) => s.balance);
   const bet = useGameState((s) => s.bet);
@@ -94,7 +96,7 @@ export function BetPanel() {
               onChange={(e) => onType(e.target.value)}
               onBlur={() => typed !== null && setText(toInput(typed))}
             />
-            <span className="input__suffix">RC</span>
+            <span className="input__suffix">{cur}</span>
           </div>
           <button type="button" className="chip" onClick={() => applyBet(halfBet(typed ?? bet))}>
             {t.half}
@@ -122,7 +124,7 @@ export function BetPanel() {
             </button>
           ))}
           <span id="bet-error" className="field__error" role="alert">
-            {error ? t[BET_ERRORS[error]] : ''}
+            {error ? withCur(t[BET_ERRORS[error]], cur) : ''}
           </span>
         </div>
       </div>

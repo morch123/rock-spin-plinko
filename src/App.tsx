@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { play } from './api/plinko';
 import { SoundEngine } from './audio/sound';
 import { PlinkoGame } from './core/game';
-import { isSkin, loadSave, safeStorage, saveKey, type Prefs } from './core/storage';
+import { isSkin, loadSave, safeStorage, saveKey, usdtSaveKey, type Prefs } from './core/storage';
 import { useI18n } from './i18n/context';
 import { detectLang } from './i18n/dictionaries';
 import { I18nProvider } from './i18n/i18n';
@@ -11,6 +11,13 @@ import { AppContext, useApp, type AppServices } from './ui/app-context';
 import { BetPanel } from './ui/BetPanel';
 import { BigWin } from './ui/BigWin';
 import { Board } from './ui/Board';
+import {
+  APP_CUR,
+  CurrencyContext,
+  useCurrency,
+  type Currency,
+  type CurrencyState,
+} from './ui/currency';
 import { useGameNotices, useGameSounds, usePersistence, useTelegram } from './ui/effects';
 import { GameContext, useGame } from './ui/game-context';
 import { usePauseWhenHidden } from './ui/hooks';
@@ -35,7 +42,14 @@ export function App() {
   const [storage] = useState(safeStorage);
   const [key] = useState(() => saveKey(telegramUserId()));
   const [boot] = useState(() => loadSave(storage, key));
-  const [game] = useState(() => new PlinkoGame({ play }, boot.game));
+  // Inside the Rock Spin app the game plays in USDT too (its USDT · RC switch in the header), on a demo balance of its
+  // own: two games, one per currency, each with its own save. On its own the game plays RC only.
+  const [games] = useState(() => ({
+    RC: new PlinkoGame({ play }, boot.game),
+    USDT: APP_CUR ? new PlinkoGame({ play }, loadSave(storage, usdtSaveKey(key)).game) : null,
+  }));
+  const [cur, setCurState] = useState<Currency>(APP_CUR ?? 'RC');
+  const game = (cur === 'USDT' && games.USDT) || games.RC;
   const [sound] = useState(() => new SoundEngine());
   const [prefs, setPrefs] = useState<Prefs>(() =>
     isSkin(URL_SKIN) ? { ...boot.prefs, skin: URL_SKIN } : boot.prefs,
@@ -52,6 +66,19 @@ export function App() {
     () => ({ prefs, updatePrefs, sound, notify }),
     [prefs, updatePrefs, sound, notify],
   );
+  const currency = useMemo<CurrencyState>(
+    () => ({
+      cur,
+      switchable: games.USDT !== null,
+      setCur: (next) => {
+        setCurState(next);
+        // the app switches its own currency too, as its switch does in every game
+        if (window.parent !== window)
+          window.parent.postMessage({ type: 'rockspin:plinko-cur', cur: next }, '*');
+      },
+    }),
+    [cur, games],
+  );
 
   usePauseWhenHidden(game);
   useEffect(() => {
@@ -62,7 +89,12 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.skin = prefs.skin;
   }, [prefs.skin]);
-  usePersistence(game, prefs, storage, key);
+  // the coins in the amount fields follow the currency (styles/street.css)
+  useEffect(() => {
+    document.documentElement.dataset.cur = cur;
+  }, [cur]);
+  usePersistence(games.RC, prefs, storage, key);
+  usePersistence(games.USDT, prefs, storage, usdtSaveKey(key));
   useTelegram(game);
   useGameSounds(game, sound, prefs.sound);
 
@@ -70,7 +102,9 @@ export function App() {
     <I18nProvider lang={FRAMED_LANG ?? prefs.lang ?? detectLang()}>
       <GameContext.Provider value={game}>
         <AppContext.Provider value={services}>
-          <Screen toast={toast} onToastDone={clearToast} />
+          <CurrencyContext.Provider value={currency}>
+            <Screen toast={toast} onToastDone={clearToast} />
+          </CurrencyContext.Provider>
         </AppContext.Provider>
       </GameContext.Provider>
     </I18nProvider>
@@ -87,6 +121,7 @@ function Screen({
   const { t } = useI18n();
   const game = useGame();
   const { notify, prefs } = useApp();
+  const { cur } = useCurrency();
   const [hit, setHit] = useState(false);
   useGameNotices(game, t, notify);
 
@@ -99,7 +134,8 @@ function Screen({
           <Board />
           <ResultsFeed />
         </section>
-        <BetPanel />
+        {/* the field keeps what was typed: a new one for the other currency's game */}
+        <BetPanel key={cur} />
       </main>
       <BigWin onHit={setHit} />
       {DEV_MODE && (

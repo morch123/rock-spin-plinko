@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { calcPayout } from './money';
 import { PlinkoGame, type PersistedGame } from './game';
-import { DEFAULT_PREFS, loadSave, saveKey, STORAGE_KEY, writeSave, type Prefs } from './storage';
+import {
+  DEFAULT_PREFS,
+  loadSave,
+  saveKey,
+  STORAGE_KEY,
+  usdtSaveKey,
+  writeSave,
+  type Prefs,
+} from './storage';
 import type { PlayFn } from '../api/plinko';
 
 class MemoryStorage implements Storage {
@@ -150,6 +158,19 @@ describe('save key per Telegram user', () => {
     storage.setItem(saveKey('1'), save(50_000));
     storage.setItem(STORAGE_KEY, save(99_900));
     expect(loadSave(storage, saveKey('1')).game.balance).toBe(50_000);
+  });
+
+  it('keeps the USDT demo balance apart, and never moves the old RC save into it', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(STORAGE_KEY, save(77_700));
+    // outside Telegram the RC save is the old key itself: it stays where it is
+    expect(loadSave(storage, usdtSaveKey(saveKey(null))).game.balance).toBeUndefined();
+    expect(loadSave(storage, saveKey(null)).game.balance).toBe(77_700);
+    // inside, the USDT save sits beside the user's RC one
+    storage.setItem(usdtSaveKey(saveKey('1')), save(5_000));
+    expect(loadSave(storage, usdtSaveKey(saveKey('1'))).game.balance).toBe(5_000);
+    expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
+    expect(loadSave(storage, saveKey('1')).game.balance).toBe(77_700);
   });
 });
 

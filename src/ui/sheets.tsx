@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/context';
 import { LANGS, type Dictionary } from '../i18n/dictionaries';
 import { haptics } from '../platform/telegram';
 import { useApp } from './app-context';
+import { useCurrency, withCur } from './currency';
 import { binTint } from './format';
 import { useGame, useGameState } from './game-context';
 import { IconInfo, IconReset } from './icons';
@@ -160,6 +161,7 @@ export function HistorySheet({ onClose }: { onClose: () => void }) {
 
 export function MenuSheet({ onClose, onRules }: { onClose: () => void; onRules: () => void }) {
   const { t, lang } = useI18n();
+  const { cur } = useCurrency();
   const { prefs, updatePrefs } = useApp();
   const game = useGame();
   const busy = useGameState((s) => s.pending + s.balls > 0 || (s.auto?.running ?? false));
@@ -227,7 +229,7 @@ export function MenuSheet({ onClose, onRules }: { onClose: () => void; onRules: 
 
         {confirm ? (
           <div className="menu__confirm">
-            <p>{t.resetConfirm}</p>
+            <p>{withCur(t.resetConfirm, cur)}</p>
             <div className="menu__confirm-row">
               <button type="button" className="chip" onClick={() => setConfirm(false)}>
                 {t.resetCancel}
@@ -274,6 +276,7 @@ const toInput = (cents: number | null) =>
 
 export function AutoSheet({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
+  const { cur } = useCurrency();
   const { prefs, updatePrefs } = useApp();
   const game = useGame();
   const bet = useGameState((s) => s.bet);
@@ -356,14 +359,14 @@ export function AutoSheet({ onClose }: { onClose: () => void }) {
         <div className="auto-form__stops">
           <StopField
             label={t.autoStopProfit}
-            suffix="RC"
+            suffix={cur}
             value={profit}
             onChange={setProfit}
             valid={profitValid}
           />
           <StopField
             label={t.autoStopLoss}
-            suffix="RC"
+            suffix={cur}
             value={loss}
             onChange={setLoss}
             valid={lossValid}

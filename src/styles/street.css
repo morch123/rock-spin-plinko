@@ -202,6 +202,132 @@ html[data-skin='street'] .icon-btn svg {
   height: 18px;
 }
 
+/* inside the Rock Spin app: the app's own game header (Karyna, 16.12: «просто переключатель как и везде») — back,
+   the balance capsule with the USDT · RC switch, round buttons. Every size is the app's (its street.css .s-hdr-amount,
+   .s-cur-toggle; games/shell.css), in app pixels: the app lays out 375 wide and zooms that to the screen (1 to 1.28),
+   so --u is one app pixel here too. */
+html[data-skin='street'] .topbar--app {
+  --u: clamp(1px, calc(100vw / 375), 1.28px);
+}
+html[data-skin='street'] .topbar--app .back-btn {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+}
+html[data-skin='street'] .topbar--app .topbar__actions {
+  gap: calc(5 * var(--u));
+}
+html[data-skin='street'] .topbar--app .icon-btn {
+  width: calc(27 * var(--u));
+  height: calc(27 * var(--u));
+}
+html[data-skin='street'] .topbar--app .icon-btn svg {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+html[data-skin='street'] .hdr-cur {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+}
+html[data-skin='street'] .hdr-amount,
+html[data-skin='street'] .cur-toggle {
+  position: relative;
+  box-sizing: border-box;
+  height: calc(27 * var(--u));
+  border: 0;
+  border-radius: calc(14 * var(--u));
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-line);
+}
+html[data-skin='street'] .hdr-amount {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  padding: 0 calc(10 * var(--u)) 0 calc(6 * var(--u));
+  color: var(--st-ink);
+  font: 700 calc(14.3 * var(--u)) / 1 var(--font-ui);
+}
+html[data-skin='street'] .hdr-amount__coin {
+  flex: none;
+  width: calc(19 * var(--u));
+  height: calc(19 * var(--u));
+}
+html[data-skin='street'] .hdr-amount__value {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+html[data-skin='street'] .hdr-amount .balance__flash {
+  top: calc(100% + 6px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  font-family: var(--font-ui);
+}
+/* the switch: a flat pink pill under the active word; its tap area reaches 44 px */
+html[data-skin='street'] .cur-toggle {
+  flex: none;
+  display: flex;
+  padding: calc(2.7 * var(--u));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-skin='street'] .cur-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -9px -2px;
+}
+html[data-skin='street'] .cur-toggle span:not(.cur-toggle__thumb) {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: calc(21.6 * var(--u));
+  font: 700 calc(11 * var(--u)) / 1 var(--font-ui);
+  color: var(--st-faint);
+  transition: color 200ms;
+}
+html[data-skin='street'] .cur-toggle span.is-on {
+  color: #fff;
+}
+html[data-skin='street'] .cur-toggle span:nth-of-type(2) {
+  width: calc(49 * var(--u));
+}
+html[data-skin='street'] .cur-toggle span:nth-of-type(3) {
+  width: calc(35 * var(--u));
+}
+html[data-skin='street'] .cur-toggle__thumb {
+  position: absolute;
+  left: calc(2.7 * var(--u));
+  top: calc(2.7 * var(--u));
+  width: calc(49 * var(--u));
+  height: calc(21.6 * var(--u));
+  border-radius: calc(11 * var(--u));
+  background: var(--st-accent);
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html[data-skin='street'] .cur-toggle.is-rc .cur-toggle__thumb {
+  transform: translateX(calc(49 * var(--u)));
+  width: calc(35 * var(--u));
+}
+html[data-skin='street'] .cur-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+html[data-skin='street'] .cur-toggle:focus {
+  outline: none;
+}
+html[data-skin='street'] .cur-toggle:focus-visible {
+  outline: 2px solid var(--st-neon);
+  outline-offset: 2px;
+}
+
 /* ---------- board (full-bleed) and the results row ---------- */
 
 html[data-skin='street'] .play {
@@ -347,6 +473,10 @@ html[data-skin='street'] .input::before {
   width: 30px;
   height: 30px;
   background: url('../assets/street/rc.webp') center / contain no-repeat;
+}
+/* playing USDT inside the app: its coin (App.tsx sets data-cur) */
+html[data-skin='street'][data-cur='USDT'] .input::before {
+  background-image: url('../assets/street/usdt.webp');
 }
 html[data-skin='street'] .input--error {
   box-shadow: inset 0 0 0 1.5px #ff6a7a;
