@@ -84,8 +84,18 @@ const MAX_DPR = 2;
 const CONDENSED_FONT = "'Oswald Variable', 'Arial Narrow', sans-serif";
 /** «Street»: the app's face for the multipliers on the label strip. */
 const STREET_FONT = "'Montserrat Variable', system-ui, sans-serif";
-/** «Street»: a short warm trail behind the ball, like on the approved art. */
-const STREET_TRAIL = 3;
+/** «Street»: the ball's glow, in ball widths: tight, so the wall round it stays clean. */
+const STREET_GLOW = 2;
+/** «Street»: the light trail covers this much of the path behind the ball (s), in this many steps. */
+const STREET_TRAIL_S = 0.22;
+const STREET_TRAIL_STEPS = 18;
+/** «Street»: the trail's layers — width (in ball widths), colour, alpha at the ball: a gold glow, then the core. */
+/** 16.12 «хвост более приглушенный и тонкий сделай»: about two thirds of the width, half the light. */
+const STREET_TRAIL_INK: readonly (readonly [number, string, number])[] = [
+  [0.6, 'rgb(255, 168, 52)', 0.2],
+  [0.26, 'rgb(255, 210, 120)', 0.38],
+  [0.1, 'rgb(255, 240, 210)', 0.5],
+];
 const SHOW_PEG_FLASH = false;
 /** String vibration: decay time constant (s) and visual frequency (Hz). */
 const STRING_DECAY = 0.32;
@@ -130,6 +140,8 @@ export class BoardRenderer {
   private streetLayout: StreetLayout | null = null;
   private streetBack: HTMLCanvasElement | null = null;
   private streetFront: HTMLCanvasElement | null = null;
+  /** «Street»: a soft warm glow under the ball (Karyna, 16.12: «а легкое свечение от шарика будет?»). */
+  private ballGlowImg: HTMLCanvasElement | null = null;
   private pegLitImg: HTMLCanvasElement | null = null;
 
   private balls: LiveBall[] = [];
@@ -565,6 +577,21 @@ export class BoardRenderer {
     this.pegLitImg = sized(sp.pegLit, litW, litW * (sp.pegLit.height / sp.pegLit.width));
     const ballW = g.spacing * BALL_PER_PITCH;
     this.ballImg = sized(sp.ball, ballW, ballW);
+    // the glow: a tight clean gold halo STREET_GLOW times the ball's width, drawn additively under it
+    const glow = document.createElement('canvas');
+    glow.width = glow.height = Math.max(2, Math.round(ballW * STREET_GLOW * d));
+    const gx = glow.getContext('2d');
+    if (gx) {
+      const r = glow.width / 2;
+      const grad = gx.createRadialGradient(r, r, 0, r, r, r);
+      grad.addColorStop(0, 'rgba(255, 236, 170, 0.6)');
+      grad.addColorStop(0.35, 'rgba(255, 190, 80, 0.26)');
+      grad.addColorStop(0.7, 'rgba(255, 170, 60, 0.06)');
+      grad.addColorStop(1, 'rgba(255, 170, 60, 0)');
+      gx.fillStyle = grad;
+      gx.fillRect(0, 0, glow.width, glow.height);
+    }
+    this.ballGlowImg = glow;
 
     // cups: one per bin, coloured by its multiplier; the lit copy is the same cup brightened
     this.bins = this.table.map((m) => {
@@ -593,6 +620,35 @@ export class BoardRenderer {
     };
 
     const [back, bx] = layer();
+    // a soft dark veil behind the pyramid and the cups, so the pearls read on the bright wall (Karyna, 16.12, with
+    // the pyramid circled: «по этим всем элементам притуши или притемни наверное фон, что бы было хорошо видно игру
+    // саму»). The shape is drawn far off the canvas and only its blurred shadow lands here: shadow blur works in
+    // every WebKit, the 2D filter does not.
+    if (bx) {
+      const last = g.rows - 1;
+      const pad = g.spacing * 0.9;
+      const topY = pegY(g, 0) - pad;
+      const botY = lay.shelf.y + lay.shelf.h * 0.5;
+      const topHalf = pegX(g, 0, pegCount(0) - 1) - g.centerX + pad;
+      const botHalf = Math.max(
+        pegX(g, last, pegCount(last) - 1) - g.centerX + pad,
+        lay.shelf.w / 2,
+      );
+      const off = 10000;
+      bx.save();
+      bx.shadowColor = 'rgba(9, 4, 11, 0.62)';
+      bx.shadowBlur = g.spacing * 1.6 * d;
+      bx.shadowOffsetX = off * d;
+      bx.fillStyle = '#000';
+      bx.beginPath();
+      bx.moveTo(g.centerX - topHalf - off, topY);
+      bx.lineTo(g.centerX + topHalf - off, topY);
+      bx.lineTo(g.centerX + botHalf - off, botY);
+      bx.lineTo(g.centerX - botHalf - off, botY);
+      bx.closePath();
+      bx.fill();
+      bx.restore();
+    }
     if (bx && lay.title) {
       bx.imageSmoothingQuality = 'high';
       bx.shadowColor = 'rgba(8, 2, 10, 0.75)';
@@ -1059,9 +1115,21 @@ export class BoardRenderer {
     const size = this.streetLayout
       ? g.spacing * BALL_PER_PITCH
       : g.ballRadius * BALL_SPRITE_SCALE * 2;
-    const trail = this.reducedMotion ? 0 : this.streetLayout ? STREET_TRAIL : TRAIL;
+    const trail = this.reducedMotion || this.streetLayout ? 0 : TRAIL;
 
     ctx.globalCompositeOperation = 'lighter';
+    if (this.streetLayout) {
+      if (!this.reducedMotion) for (const ball of this.balls) this.drawStreetTrail(ball, size);
+      const glow = this.ballGlowImg;
+      if (glow) {
+        const gs = size * STREET_GLOW;
+        for (const ball of this.balls) {
+          const p = this.mapPoint(ball, ball.trajectory.position(ball.t));
+          ctx.globalAlpha = 1;
+          ctx.drawImage(glow, p.x - gs / 2, p.y - gs / 2, gs, gs);
+        }
+      }
+    }
     for (const ball of this.balls) {
       for (let i = trail; i >= 1; i--) {
         const p = this.mapPoint(ball, ball.trajectory.position(ball.t - i * 0.014));
@@ -1076,6 +1144,38 @@ export class BoardRenderer {
       const p = this.mapPoint(ball, ball.trajectory.position(ball.t));
       ctx.drawImage(img, p.x - size / 2, p.y - size / 2, size, size);
     }
+  }
+
+  /** «Street»: the ball's light trail along the path it just took, as on the Plinko cover (Karyna, 16.12: «не такое
+   *  свечение, менее грязное … может как на заставке у нас»): a gold glow round a warm white core, both narrowing and
+   *  fading toward the tail. Each layer is one path from further back to the ball, so the layers add up toward the
+   *  ball and no joints show. Drawn additively (the caller sets 'lighter'). */
+  private drawStreetTrail(ball: LiveBall, size: number): void {
+    const { ctx } = this;
+    const n = STREET_TRAIL_STEPS;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = n; i >= 0; i--) {
+      const t = Math.max(0, ball.t - (i * STREET_TRAIL_S) / n);
+      pts.push(this.mapPoint(ball, ball.trajectory.position(t)));
+    }
+    const head = pts[n];
+    const tail = pts[0];
+    if (!head || !tail || Math.hypot(head.x - tail.x, head.y - tail.y) < size * 0.3) return;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const layers = 4;
+    for (const [w, colour, a] of STREET_TRAIL_INK) {
+      ctx.strokeStyle = colour;
+      for (let j = 0; j < layers; j++) {
+        const from = Math.floor((j * n) / layers);
+        ctx.globalAlpha = a / layers;
+        ctx.lineWidth = size * w * (0.3 + (0.7 * (j + 1)) / layers);
+        ctx.beginPath();
+        pts.slice(from).forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Trajectory was built for the board size at spawn; scale it onto the current board. */

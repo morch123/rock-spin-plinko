@@ -22,10 +22,16 @@ import type { BoardGeometry } from './geometry';
 
 /** Cups fill the width but for this margin on each side (pt). */
 const CUP_MARGIN = 5;
-/** Peg pitch / cup pitch: the pyramid is narrower than the row of cups (mockup: pegs 25 pt apart, cups 29.2). */
-const PEG_TO_CUP = 0.855;
-/** Row gap / peg pitch. */
-const ROW_RATIO = 0.83;
+/** Peg pitch / cup pitch. The mockup had the pyramid narrower than the row of cups (pegs 25 pt apart, cups 29.2), so
+ *  the outer cups stood beyond the last row and looked out of reach (Karyna, 16.12: «крайние рюмочки, такое ощущение,
+ *  будто туда попасть вообще нереально», «рюмочки надо немного ближе 1 к 1 поставить»): now one cup under each gap. */
+const PEG_TO_CUP = 1;
+/** The row of cups (and so the pyramid's base) takes this share of the width between the margins: a little narrower
+ *  than the old row of cups, a little wider than the old pyramid. */
+const WIDTH_USE = 0.91;
+/** Row gap / peg pitch: the pyramid a little taller than on the mockup (0.83; 16.12: «треугольник, чтобы он был
+ *  немного выше»). */
+const ROW_RATIO = 0.86;
 /** From the spawn point to row 0, in peg pitches. */
 const SPAWN = 0.9;
 /** From the last row of pegs to the cup rims, in peg pitches. */
@@ -83,7 +89,7 @@ export function computeStreetGeometry(
   const fixed = SHELF_H + STRIP_GAP + STRIP_H;
   /** cup height per peg pitch */
   const cupPerPeg = (CUP_W * CUP_ASPECT) / PEG_TO_CUP;
-  let s = ((width - 2 * CUP_MARGIN) / (rows + 1)) * PEG_TO_CUP;
+  let s = ((width - 2 * CUP_MARGIN) / (rows + 1)) * PEG_TO_CUP * WIDTH_USE;
   let ratio = ROW_RATIO;
   /** height from the top of the canvas to the bottom: the ball's spawn point and a little air above row 0, the rows,
    *  the drop into the cups, the cups, the shelf and the strip */
