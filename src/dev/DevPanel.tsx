@@ -100,7 +100,7 @@ function DevSheet({ onClose }: { onClose: () => void }) {
   const previewWin = (multiplier: number) => {
     onClose();
     window.setTimeout(() => {
-      const detail = { multiplier, payout: Math.round(bet * multiplier) };
+      const detail = { multiplier, payout: Math.round(bet * multiplier), bet };
       window.dispatchEvent(new CustomEvent(BIGWIN_PREVIEW, { detail }));
     }, 250);
   };

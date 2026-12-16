@@ -75,6 +75,20 @@ export const IconAuto = (p: IconProps) => (
   </svg>
 );
 
+/** the app's info sign (its game menus put it before «Правила») */
+export const IconInfo = (p: IconProps) => (
+  <svg {...base} strokeWidth={2} {...p}>
+    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5.5M12 7.6h.01" />
+  </svg>
+);
+
+/** an arrow turning back: start again */
+export const IconReset = (p: IconProps) => (
+  <svg {...base} strokeWidth={2} {...p}>
+    <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4" />
+  </svg>
+);
+
 export const IconHelp = (p: IconProps) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="12" r="9" />

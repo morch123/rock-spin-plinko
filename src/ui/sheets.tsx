@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { formatMultiplier } from '../board/theme';
 import { AUTO_MAX_INTERVAL, AUTO_MIN_INTERVAL, type AutoConfig } from '../core/auto';
 import { validateBet } from '../core/bet';
@@ -10,6 +10,7 @@ import { haptics } from '../platform/telegram';
 import { useApp } from './app-context';
 import { binTint } from './format';
 import { useGame, useGameState } from './game-context';
+import { IconInfo, IconReset } from './icons';
 import { Sheet } from './Sheet';
 
 const SKINS: readonly Skin[] = ['guitar', 'minimal'];
@@ -30,6 +31,21 @@ export function HistorySheet({ onClose }: { onClose: () => void }) {
   const current = Math.min(page, pages - 1);
   const from = current * PAGE_SIZE;
   const rows = history.slice(from, from + PAGE_SIZE);
+  // a page of long numbers (a 1 000 bet, a payout of a million) is drawn a little smaller rather than scrolled
+  // sideways: the window has no room to spare on a phone
+  const tableRef = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    const box = table?.parentElement;
+    if (!table || !box) return;
+    table.style.fontSize = '';
+    const over = table.scrollWidth / box.clientWidth;
+    if (over > 1) {
+      // a little under the ratio: the chips' and cells' fixed pixels do not shrink with the type
+      const size = (parseFloat(getComputedStyle(table).fontSize) / over) * 0.97;
+      table.style.fontSize = `${Math.floor(size * 10) / 10}px`;
+    }
+  }, [rows]);
   // aria-disabled instead of disabled: a disabled button drops the focus to <body> when
   // "next" reaches the last page.
   const turn = (to: number) => {
@@ -48,7 +64,7 @@ export function HistorySheet({ onClose }: { onClose: () => void }) {
         <p className="muted">{t.historyEmpty}</p>
       ) : (
         <>
-          <table className="history">
+          <table className="history" ref={tableRef}>
             <thead>
               <tr>
                 <th scope="col">{t.historyTime}</th>
@@ -152,28 +168,32 @@ export function MenuSheet({ onClose, onRules }: { onClose: () => void; onRules: 
   return (
     <Sheet title={t.menu} onClose={onClose}>
       <div className="menu">
-        <div className="field">
-          <span className="field__label" id="lang-label">
-            {t.language}
-          </span>
-          <div className="segmented" role="radiogroup" aria-labelledby="lang-label">
-            {LANGS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                role="radio"
-                aria-checked={lang === l}
-                className="segmented__item segmented__item--medium"
-                onClick={() => {
-                  haptics.select();
-                  updatePrefs({ lang: l });
-                }}
-              >
-                {l === 'ru' ? 'Русский' : 'English'}
-              </button>
-            ))}
+        {/* in the Rock Spin app («Стрит») the language comes from the app, as in its other games: no switch here
+            (Karyna, 15.12: «почему у нас тут есть язык поменять а в других играх нет») */}
+        {prefs.skin !== 'street' && (
+          <div className="field">
+            <span className="field__label" id="lang-label">
+              {t.language}
+            </span>
+            <div className="segmented" role="radiogroup" aria-labelledby="lang-label">
+              {LANGS.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  role="radio"
+                  aria-checked={lang === l}
+                  className="segmented__item segmented__item--medium"
+                  onClick={() => {
+                    haptics.select();
+                    updatePrefs({ lang: l });
+                  }}
+                >
+                  {l === 'ru' ? 'Русский' : 'English'}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {prefs.skin !== 'street' && (
           <div className="field">
@@ -201,6 +221,7 @@ export function MenuSheet({ onClose, onRules }: { onClose: () => void; onRules: 
         )}
 
         <button type="button" className="menu__item" onClick={onRules}>
+          <IconInfo className="menu__icon" />
           {t.howToPlay}
         </button>
 
@@ -234,6 +255,7 @@ export function MenuSheet({ onClose, onRules }: { onClose: () => void; onRules: 
             title={busy ? t.resetLocked : undefined}
             onClick={() => setConfirm(true)}
           >
+            <IconReset className="menu__icon" />
             {t.resetBalance}
           </button>
         )}
