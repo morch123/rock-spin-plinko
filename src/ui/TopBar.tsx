@@ -20,7 +20,14 @@ interface WinFlash {
 
 type OpenSheet = 'history' | 'menu' | 'rules' | null;
 
-const TOUR_KEY = 'rock-spin:tour-seen';
+// the tour's mark carries an epoch: raising it shows the tour once more to every player (Rock Spin, 17.12: «сбить
+// онбординги для всех»); the mark of the epoch before is cleared once
+const TOUR_KEY = 'rock-spin:tour-seen@2';
+try {
+  window.localStorage.removeItem('rock-spin:tour-seen');
+} catch {
+  // private mode: nothing kept anyway
+}
 
 /** Opened inside the Rock Spin app (its game screen frames this page): the back button belongs to us then. */
 const EMBEDDED =
