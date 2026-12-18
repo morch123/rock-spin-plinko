@@ -11,6 +11,7 @@ import { useAnimatedNumber, usePrefersReducedMotion } from './hooks';
 import { IconHistory, IconMenu, IconMute, IconSound } from './icons';
 import { HistorySheet, MenuSheet } from './sheets';
 import { Tour } from './Tour';
+import { tellHost } from '../platform/host';
 
 interface WinFlash {
   key: number;
@@ -35,7 +36,7 @@ const EMBEDDED =
   (window.parent !== window || new URLSearchParams(window.location.search).get('embed') === '1');
 /** The app listens for this and closes the game screen. */
 function leaveToApp() {
-  window.parent.postMessage({ type: 'rockspin:plinko-back' }, '*');
+  tellHost({ type: 'rockspin:plinko-back' });
 }
 
 export function TopBar() {

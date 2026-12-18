@@ -6,6 +6,7 @@ import { isSkin, loadSave, safeStorage, saveKey, usdtSaveKey, type Prefs } from 
 import { useI18n } from './i18n/context';
 import { detectLang } from './i18n/dictionaries';
 import { I18nProvider } from './i18n/i18n';
+import { tellHost } from './platform/host';
 import { telegramUserId } from './platform/telegram';
 import { AppContext, useApp, type AppServices } from './ui/app-context';
 import { BetPanel } from './ui/BetPanel';
@@ -73,8 +74,7 @@ export function App() {
       setCur: (next) => {
         setCurState(next);
         // the app switches its own currency too, as its switch does in every game
-        if (window.parent !== window)
-          window.parent.postMessage({ type: 'rockspin:plinko-cur', cur: next }, '*');
+        tellHost({ type: 'rockspin:plinko-cur', cur: next });
       },
     }),
     [cur, games],
